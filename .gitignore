@@ -1,0 +1,9 @@
+# Runtime caches, local backups, and machine-specific launcher scripts
+.cache/
+backups/
+core.prev/
+*.vbs
+*.log
+node_modules/
+.DS_Store
+Thumbs.db
