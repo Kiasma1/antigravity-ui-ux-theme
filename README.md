@@ -2,7 +2,7 @@
 
 # Antigravity UI / UX Theme Suite
 
-**面向 Google Antigravity 桌面端的全套 UI / UX 整合配置：方案 A「信号灯塔」三态动效 · 支线提问三处联动 · 铃铛未读置顶与角标 · 常亮三档限额预警 · 对话书签 · Add Model 中文兼容补丁**
+**面向 Google Antigravity 桌面端的全套 UI / UX 整合配置：方案 A「信号灯塔」三态动效 · 支线提问三处联动 · 铃铛未读置顶与角标 · 常亮三档限额预警 · Ponytail / ADHD 模式胶囊 · 对话书签 · Add Model 中文兼容补丁**
 
 [![Antigravity](https://img.shields.io/badge/Antigravity-2.34%2B%20%2F%202.38%2B-0D9488?style=flat-square)](#快速安装)
 [![Base Core](https://img.shields.io/badge/Core-Chuanban%20v6.3.4-2563EB?style=flat-square)](#上游来源fork-关系与开源协议总表)
@@ -25,13 +25,14 @@
 
 | 模块 / 目录 | 上游 GitHub 仓库 | 原作者 | 上游协议 | 集成方式 | 本仓库二次改动与增强 |
 | :--- | :--- | :--- | :---: | :--- | :--- |
-| **主题注入内核 & 8 套原生主题 & Token 统计**<br/>`core/` · `install.mjs` · `plugins/chuanban-*` | [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) (`v6.3.4`) | `@Anarcadia` | MIT | 基于上游同步二开 | 修复 Windows 下右键本地中文 HTML「在浏览器中打开」静默失效与后台 Chrome 不前置问题（`core/daemon.mjs` 新增 `127.0.0.1` 随机 Token 静态预览 + 前台 `openExternal` 移交焦点），并同步重算 `core/manifest.json` SHA-256 |
+| **主题注入内核 & 8 套原生主题 & Token 统计**<br/>`core/` · `install.mjs` · `plugins/chuanban-*` | [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) (`v6.3.4`) | `@Anarcadia` | MIT | 基于上游同步二开 | ① 修复 Windows 下右键本地中文 HTML「在浏览器中打开」静默失效与后台 Chrome 不前置（`127.0.0.1` 随机 Token 静态预览 + 前台 `openExternal`）；② 集成只读 SQLite `session-modes` 解析与 `__agRequestSessionModes` CDP 绑定，实时驱动 `Ponytail` / `ADHD` 模式胶囊；③ 同步重算 `core/manifest.json` SHA-256 |
 | **侧边栏铃铛视图 & 折叠项目角标**<br/>`user/custom.js` · `user/custom.css` | [wysxxx/antigravity-sidebar-enhance](https://github.com/wysxxx/antigravity-sidebar-enhance) | `@wysxxx` | MIT | 深度二开内嵌 `user/` | 重构铃铛筛选：新增全库捞取不截断的独立「未读」置顶分组（手动标未读优先 + 含已置顶未读 + 普通已读独立留 15 条）、铃铛右上角实时数字角标、未读行一键「标为已读 ✓」、以及 `preset="native"` 样式桥接器 `#ag-sb-native-css-bridge` |
 | **侧边栏 Fiber / Redux 状态思路** | [fxzer/agy-kit](https://github.com/fxzer/agy-kit) | `@fxzer` | MIT | 架构参考 | 沿用其 Fiber/Redux 聚合模型并扩展出「信号灯塔」三态视觉与支线三处事件订阅 |
 | **左下角限额卡片样式基础** | [ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui) | `@ghang` | MIT | 已合入上游 `v6.3.4` + `user/` 覆盖 | 新增 `__AG_USER_QUOTA_VIVID__` 围栏，解除上游静息淡灰遮罩，让圆环/进度条/数字在未悬停时常亮绿 / 橙黄 / 红三档语义预警色 |
 | **对话内消息书签 & 跨会话定位**<br/>`plugins/agy-bookmarks/` | [LNPANDY/agy-bookmarks](https://github.com/LNPANDY/agy-bookmarks) (`v0.2.0`) | `@LNPANDY` | MIT | 原样打包附带（可选启用） | 保留上游 MIT 源码与独立安装脚本，支持对话内收藏单条消息、备注、色标与跨会话跳转 |
 | **自定义模型 / Add Model 中文汉化兼容**<br/>`addons/antigravity-add-model-zh/` | [vahapogut/antigravity-add-model](https://github.com/vahapogut/antigravity-add-model) | `@vahapogut` | Apache-2.0 | 仅存标准 `.patch` + 自动化脚本（可选，**修改 `app.asar`**） | 21 行 `zh-i18n-compat.patch` 补齐中文汉化后的 4 处 DOM 挂载锚点（`系统设置` / `模型与用量·模型配置` / `刷新配额` / `模型·查看用量`），让设置页 `Custom Models / Add model` 与下拉搜索框在中文界面正常显示 |
-| **本仓库原创增强**<br/>`user/custom.css` · `user/custom.js` | [Kiasma1/antigravity-ui-ux-theme](https://github.com/Kiasma1/antigravity-ui-ux-theme) | `@Kiasma1` | MIT | 原创围栏模块 | ① 方案 A「信号灯塔」三层 Token 与动静分层视觉；② 右侧「支线提问（Side Question）」三处零轮询事件联动；③ 限额常亮语义色；④ 铃铛未读置顶重构 |
+| **会话模式胶囊 `Ponytail` / `ADHD`**<br/>`core/daemon.mjs` · `user/custom.js` · `user/custom.css` | [Kiasma1/antigravity-codex-theme](https://github.com/Kiasma1/antigravity-codex-theme)（适配 [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) · [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd)） | `@Kiasma1` | MIT | 从本人旧 Fork 迁入并适配 `v6.3.4` | 常驻左下角「系统设置」行右侧：后台通过 `withReadOnlyDb` 只读解析当前会话 SQLite `<user_rules>`、历史指令与插件开关，绿/灰胶囊精准显示 `Ponytail`（含 `·U` / `·L` 等级）与 `ADHD` 实时状态；点击可循环填入切换指令且保护未发草稿，经 `#ag-sb-native-css-bridge` 兼容 `preset="native"` |
+| **本仓库原创增强**<br/>`user/custom.css` · `user/custom.js` | [Kiasma1/antigravity-ui-ux-theme](https://github.com/Kiasma1/antigravity-ui-ux-theme) | `@Kiasma1` | MIT | 原创围栏模块 | ① 方案 A「信号灯塔」三层 Token 与动静分层视觉；② 右侧「支线提问（Side Question）」三处零轮询事件联动；③ 限额常亮语义色；④ 铃铛未读置顶重构；⑤ `Ponytail` / `ADHD` 会话模式胶囊 |
 
 ---
 
@@ -138,9 +139,10 @@ node addons/antigravity-add-model-zh/apply-zh-patch.mjs --skip-build --deploy
   node plugins/agy-bookmarks/scripts/install.mjs
   ```
 
-### 2. `core/daemon.mjs` Windows 本地预览与 Chrome 前台拉起优化
-- 替换上游 Windows 下会导致中文路径乱码和后台窗口不置顶的 `rundll32 url.dll,FileProtocolHandler`：在守护进程内置仅绑定 `127.0.0.1` 的随机 Token 静态预览服务（严格限制在目标文件目录内、禁止 `..` 越界），交由当前处于前台的 Antigravity 原生 `openExternal` 拉起默认浏览器，自动置顶前台并完整加载同目录相对静态资源。
-- 已同步更新 `core/manifest.json`（`v6.3.4`）SHA-256 校验哈希并用 `.gitattributes` 锁定 LF 行尾，跨平台克隆后 `node install.mjs doctor` 校验全绿。
+### 2. `core/daemon.mjs` Windows 本地预览优化 & `Ponytail / ADHD` 模式胶囊
+- **Windows 本地中文 HTML 预览与前台拉起**：替换上游 Windows 下会导致中文路径乱码和后台窗口不置顶的 `rundll32 url.dll,FileProtocolHandler`，在守护进程内置仅绑定 `127.0.0.1` 的随机 Token 静态预览服务（严格限制在目标文件目录内、禁止 `..` 越界），交由当前处于前台的 Antigravity 原生 `openExternal` 拉起默认浏览器，自动置顶前台并完整加载同目录相对静态资源。
+- **`Ponytail` / `ADHD` 实时模式胶囊**：常驻侧边栏左下角「系统设置」行右侧（侧栏过窄或首页自动隐藏）。守护进程复用 `withReadOnlyDb` 只读读取当前会话 `.db` 中的 `<user_rules>`、历史指令与 `~/.gemini/config/config.json` 插件状态，实时推送并显示 `Ponytail`（`·U` / `·L` 对应 `ultra` / `lite`）与 `ADHD` 绿/灰胶囊；点击循环向输入框填入 `/ponytail full → ultra → lite → stop` 或 `/i-have-adhd ↔ stop adhd mode`（输入框存在未发草稿时自动提示并拒绝覆盖）。
+- **完整校验**：已同步更新 `core/manifest.json`（`v6.3.4`）SHA-256 校验哈希并用 `.gitattributes` 锁定 LF 行尾，跨平台克隆后 `node install.mjs doctor` 校验全绿。
 
 ---
 

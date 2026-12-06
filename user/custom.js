@@ -2125,7 +2125,8 @@
   const BLOCKS = [
     ['/* __AG_PLUGIN_SIDEBAR_ENHANCE_START__ */', '/* __AG_PLUGIN_SIDEBAR_ENHANCE_END__ */'],
     ['/* __AG_USER_STATUS_VISIBILITY_START__ */', '/* __AG_USER_STATUS_VISIBILITY_END__ */'],
-    ['/* __AG_USER_QUOTA_VIVID_START__ */', '/* __AG_USER_QUOTA_VIVID_END__ */']
+    ['/* __AG_USER_QUOTA_VIVID_START__ */', '/* __AG_USER_QUOTA_VIVID_END__ */'],
+    ['/* __AG_USER_SESSION_MODES_START__ */', '/* __AG_USER_SESSION_MODES_END__ */']
   ];
 
   function syncBridge() {
@@ -2905,3 +2906,514 @@
   syncNow();
 })(typeof ctx !== 'undefined' ? ctx : undefined);
 /* __AG_USER_SIDE_QUESTION_STATUS_END__ */
+
+/* __AG_USER_SESSION_MODES_START__ */
+/**
+ * Clickable Ponytail / i-have-adhd Session Mode Pills in the Sidebar Settings Row
+ * Ported from Kiasma1/antigravity-codex-theme (backed by core/daemon.mjs SQLite reader)
+ */
+(function (ctx) {
+  if (window.top !== window) return;
+
+  const CONTAINER_ID = 'ag-session-modes';
+  const TOAST_ID = 'ag-u-toast';
+  const EDITOR_SEL = '[data-lexical-editor="true"]';
+  const HOME_SEL = '[data-testid="home-greeting"], [data-testid="home-splash-content"]';
+  const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const MIN_BTN_WIDTH = 175;
+
+  const PONYTAIL_CYCLE = ['/ponytail full', '/ponytail ultra', '/ponytail lite', 'stop ponytail'];
+  const ADHD_CYCLE = ['stop adhd mode', '/i-have-adhd'];
+  const MANAGED_COMMANDS = new Set([...PONYTAIL_CYCLE, '/ponytail off', ...ADHD_CYCLE]);
+  const RE_MODE_CMD =
+    /(?:^|[\s,.;:!?，。；：！？"'“”‘’「」『』()（）])(?:(\/ponytail)(?:\s+(lite|full|ultra|off))?(?=$|[\s,.;:!?，。；：！？"'“”‘’「」『』()（）])|(\/i-have-adhd)(?=$|[\s,.;:!?，。；：！？"'“”‘’「」『』()（）])|(stop\s+ponytail)(?=$|[\s,.;:!?，。；：！？"'“”‘’「」『』()（）])|(stop\s+adhd(?:\s+mode)?)(?=$|[\s,.;:!?，。；：！？"'“”‘’「」『』()（）])|(normal\s+mode)(?=$|[\s,.;:!?，。；：！？"'“”‘’「」『』()（）]))/gi;
+
+  if (typeof window.__ag_teardown_session_modes_fn === 'function') {
+    try { window.__ag_teardown_session_modes_fn(); } catch {}
+  }
+  for (const staleId of [CONTAINER_ID, TOAST_ID]) {
+    try { document.getElementById(staleId)?.remove(); } catch {}
+  }
+
+  let disposed = false;
+  let obsTimer = null;
+  let toastTimer = null;
+  let lastRenderSig = '';
+  let lastRequestedCid = '';
+  let lastRequestedTurnCount = -1;
+  const modeReqStartedAt = new Map();
+  let observedBtn = null;
+  let observedHost = null;
+  let resizeObs = null;
+
+  const modesByCid = (window.__ag_session_modes_by_cid = window.__ag_session_modes_by_cid || {});
+
+  function normalizeCmdText(str) {
+    return String(str || '')
+      .replace(/[\u200B-\u200D\uFEFF\n\r]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+
+  function isManagedCommand(str) {
+    const norm = normalizeCmdText(str);
+    return !norm || MANAGED_COMMANDS.has(norm);
+  }
+
+  function nextPonytailCommand(info, currentEditorText) {
+    const curNorm = normalizeCmdText(currentEditorText);
+    const curIdx = PONYTAIL_CYCLE.indexOf(curNorm);
+    if (curIdx >= 0) return PONYTAIL_CYCLE[(curIdx + 1) % PONYTAIL_CYCLE.length];
+    if (!info || !info.active) return '/ponytail full';
+    const lvl = String(info.level || 'full').toLowerCase();
+    if (lvl === 'ultra') return '/ponytail lite';
+    if (lvl === 'lite') return 'stop ponytail';
+    return '/ponytail ultra';
+  }
+
+  function nextAdhdCommand(info, currentEditorText) {
+    const curNorm = normalizeCmdText(currentEditorText);
+    if (curNorm === 'stop adhd mode') return '/i-have-adhd';
+    if (curNorm === '/i-have-adhd') return 'stop adhd mode';
+    return info && info.active ? 'stop adhd mode' : '/i-have-adhd';
+  }
+
+  function applyLocalChatModeCommands(baseModes, userTexts) {
+    const pBase = baseModes && baseModes.ponytail ? Object.assign({}, baseModes.ponytail) : null;
+    const aBase = baseModes && baseModes.adhd ? Object.assign({}, baseModes.adhd) : null;
+    if (!Array.isArray(userTexts) || userTexts.length === 0) return baseModes || null;
+    let ponytail = pBase;
+    let adhd = aBase;
+    let touched = false;
+    const pDisabled = Boolean(pBase && pBase.source === 'plugin-disabled');
+    const aDisabled = Boolean(aBase && aBase.source === 'plugin-disabled');
+
+    for (let i = 0; i < userTexts.length; i++) {
+      const raw = String(userTexts[i] || '');
+      if (!raw) continue;
+      const cleaned = raw.replace(/```[\s\S]*?```/g, ' ').replace(/`[^`\n]+`/g, ' ');
+      RE_MODE_CMD.lastIndex = 0;
+      let m;
+      while ((m = RE_MODE_CMD.exec(cleaned)) !== null) {
+        touched = true;
+        if (m[1]) {
+          const arg = (m[2] || '').toLowerCase();
+          if (arg === 'off') {
+            ponytail = { active: false, level: '', source: 'chat-off' };
+          } else if (!pDisabled) {
+            ponytail = { active: true, level: arg || (ponytail && ponytail.level) || 'full', source: 'chat-on' };
+          }
+        } else if (m[3]) {
+          if (!aDisabled) adhd = { active: true, source: 'chat-on' };
+        } else if (m[4]) {
+          ponytail = { active: false, level: '', source: 'chat-off' };
+        } else if (m[5]) {
+          adhd = { active: false, source: 'chat-off' };
+        } else if (m[6]) {
+          ponytail = { active: false, level: '', source: 'chat-off' };
+          adhd = { active: false, source: 'chat-off' };
+        }
+      }
+    }
+    if (!touched) return baseModes || null;
+    return { ponytail, adhd };
+  }
+
+  function isElementVisible(el) {
+    if (!el || !el.isConnected) return false;
+    if (el.closest && el.closest('[hidden]')) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
+
+  function showToast(msg, tone = 'info', durationMs = 1900) {
+    if (disposed || !document.body || !msg) return;
+    let el = document.getElementById(TOAST_ID);
+    if (!el) {
+      el = document.createElement('div');
+      el.id = TOAST_ID;
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      document.body.appendChild(el);
+    }
+    el.textContent = msg;
+    el.setAttribute('data-tone', tone);
+    el.setAttribute('data-visible', 'true');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toastTimer = null;
+      const cur = document.getElementById(TOAST_ID);
+      if (cur) cur.removeAttribute('data-visible');
+    }, durationMs);
+  }
+
+  function getEditorText(editor) {
+    if (!editor) return '';
+    return (editor.innerText || editor.textContent || '').replace(/[\u200B-\u200D\uFEFF\n\r]/g, '').trim();
+  }
+
+  function findComposerEditor() {
+    const activeEl = document.activeElement;
+    const focused = activeEl && activeEl.closest ? activeEl.closest(EDITOR_SEL) : null;
+    if (isElementVisible(focused)) return focused;
+    const all = Array.from(document.querySelectorAll(EDITOR_SEL)).filter(isElementVisible);
+    if (all.length === 0) return null;
+    const main = all.find((ed) => !ed.closest('[data-testid="side-question-tab-content"]'));
+    return main || all[0];
+  }
+
+  function selectAllInEditor(editor) {
+    try {
+      const sel = window.getSelection();
+      if (!sel) return;
+      const range = document.createRange();
+      range.selectNodeContents(editor);
+      sel.removeAllRanges();
+      sel.addRange(range);
+      document.dispatchEvent(new Event('selectionchange'));
+    } catch {}
+  }
+
+  function collapseCaretToEnd(editor) {
+    try {
+      const sel = window.getSelection();
+      if (!sel) return;
+      const range = document.createRange();
+      const target = editor.querySelector('p') || editor;
+      range.selectNodeContents(target);
+      range.collapse(false);
+      sel.removeAllRanges();
+      sel.addRange(range);
+      document.dispatchEvent(new Event('selectionchange'));
+    } catch {}
+  }
+
+  function fillComposerCommand(cmd) {
+    const editor = findComposerEditor();
+    if (!editor) {
+      showToast('未找到当前输入框', 'warn');
+      return false;
+    }
+    const curText = getEditorText(editor);
+    if (curText && !isManagedCommand(curText)) {
+      showToast('输入框已有草稿，未覆盖（请清空后再点或手动输入 ' + cmd + '）', 'warn', 2600);
+      return false;
+    }
+
+    editor.focus();
+    if (curText) selectAllInEditor(editor);
+    else collapseCaretToEnd(editor);
+
+    try {
+      editor.dispatchEvent(
+        new InputEvent('beforeinput', { inputType: 'insertText', data: cmd, bubbles: true, cancelable: true })
+      );
+    } catch {}
+
+    requestAnimationFrame(() => {
+      if (disposed || !editor.isConnected) return;
+      if (normalizeCmdText(getEditorText(editor)) !== normalizeCmdText(cmd)) {
+        editor.focus();
+        selectAllInEditor(editor);
+        try {
+          const dt = new DataTransfer();
+          dt.setData('text/plain', cmd);
+          editor.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+        } catch {}
+      }
+      collapseCaretToEnd(editor);
+    });
+
+    showToast('已填入 ' + cmd + '（回车生效）');
+    return true;
+  }
+
+  function getActiveMainCid() {
+    try {
+      const pathStr = String((window.location && window.location.pathname) || '');
+      const mRoute = pathStr.match(/\/c\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/i);
+      if (mRoute && mRoute[1]) return mRoute[1].toLowerCase();
+      const mainView = document.querySelector('[data-testid="conversation-view"][data-cascade-id]');
+      const viewCid = mainView ? String(mainView.getAttribute('data-cascade-id') || '').trim().toLowerCase() : '';
+      if (UUID_RE.test(viewCid)) return viewCid;
+      if (!document.querySelector(HOME_SEL)) {
+        const selRow = document.querySelector('[data-testid="conversation-row-sidebar"][data-selected="true"]');
+        const selCid = selRow ? String(selRow.getAttribute('data-cascade-id') || '').trim().toLowerCase() : '';
+        if (UUID_RE.test(selCid)) return selCid;
+        const watched = String(window.__ag_watched_cascade_id || '').trim().toLowerCase();
+        if (UUID_RE.test(watched)) return watched;
+      }
+    } catch {}
+    return '';
+  }
+
+  function getLocalPromptTexts() {
+    const pane =
+      document.querySelector('[data-testid="conversation-view"][data-cascade-id]') ||
+      document.querySelector('main') ||
+      document.body;
+    if (!pane) return { texts: [], turnCount: 0 };
+    let raw = Array.from(pane.querySelectorAll('[data-testid="user-message-content"]'));
+    if (raw.length === 0) raw = Array.from(pane.querySelectorAll('.agy-user-bubble'));
+    const filtered = [];
+    const seen = new Set();
+    for (let i = 0; i < raw.length; i++) {
+      const el = raw[i];
+      if (!el || !el.isConnected) continue;
+      if (el.closest && (el.closest('[hidden]') || el.closest(EDITOR_SEL) || el.closest('[data-testid="side-question-tab-content"]'))) {
+        continue;
+      }
+      filtered.push(el);
+      seen.add(el);
+    }
+    const texts = [];
+    for (let i = 0; i < filtered.length; i++) {
+      const el = filtered[i];
+      let nested = false;
+      for (let p = el.parentElement; p && p !== pane; p = p.parentElement) {
+        if (seen.has(p)) { nested = true; break; }
+      }
+      if (!nested) texts.push(String(el.textContent || '').replace(/\s+/g, ' ').trim());
+    }
+    return { texts, turnCount: texts.length };
+  }
+
+  function resolveEffectiveModes(cid) {
+    const base = cid ? modesByCid[cid] || null : null;
+    const { texts, turnCount } = getLocalPromptTexts();
+    return { modes: applyLocalChatModeCommands(base, texts), turnCount };
+  }
+
+  function requestModesIfNeeded(cid, force = false, turnCount = -1) {
+    const turnChanged = turnCount > 0 && cid === lastRequestedCid && turnCount !== lastRequestedTurnCount;
+    if (!cid || (!force && !turnChanged && cid === lastRequestedCid)) return;
+    if (typeof window.__agRequestSessionModes === 'function') {
+      lastRequestedCid = cid;
+      if (turnCount >= 0) lastRequestedTurnCount = turnCount;
+      if (!modeReqStartedAt.has(cid)) modeReqStartedAt.set(cid, Date.now());
+      try { window.__agRequestSessionModes(cid); } catch {}
+    }
+  }
+
+  function formatModeTitle(name, info, isPonytail, offline) {
+    const clickHint = isPonytail
+      ? '\n点击循环填入切换指令（full → ultra → lite → stop）'
+      : '\n点击填入开关指令（回车生效）';
+    if (!info) {
+      return offline ? name + '：状态未连接（仍可点击填入指令）' + clickHint : name + '：读取中…' + clickHint;
+    }
+    const lvl = isPonytail && info.level ? info.level + ' · ' : '';
+    if (info.active) {
+      if (info.source === 'chat-on') return name + '：已启动（' + lvl + '会话指令开启）' + clickHint;
+      if (info.source === 'global') return name + '：已启动（' + lvl + '新会话默认配置）' + clickHint;
+      return name + '：已启动（' + lvl + '规则已注入）' + clickHint;
+    }
+    if (info.source === 'plugin-disabled') return name + '：未启动（插件已禁用，请在插件管理中启用）';
+    if (info.source === 'chat-off') return name + '：未启动（会话中已关闭）' + clickHint;
+    if (info.source === 'global-off') return name + '：未启动（未配置默认规则）' + clickHint;
+    return name + '：未启动（当前会话未加载规则）' + clickHint;
+  }
+
+  function handleModePillActivate(modeKey) {
+    const cid = getActiveMainCid();
+    const { modes } = resolveEffectiveModes(cid);
+    const info = modes && modes[modeKey] ? modes[modeKey] : null;
+    if (info && info.source === 'plugin-disabled') {
+      showToast((modeKey === 'ponytail' ? 'Ponytail' : 'ADHD') + ' 插件已禁用，请先在插件管理中启用', 'warn');
+      return;
+    }
+    const editor = findComposerEditor();
+    const curText = getEditorText(editor);
+    const cmd = modeKey === 'ponytail' ? nextPonytailCommand(info, curText) : nextAdhdCommand(info, curText);
+    fillComposerCommand(cmd);
+  }
+
+  function ensureModesContainer(btn) {
+    const host = (btn && btn.parentElement) || btn;
+    if (!host) return null;
+    let el = document.getElementById(CONTAINER_ID);
+    if (!el) {
+      el = document.createElement('div');
+      el.id = CONTAINER_ID;
+      el.className = 'ag-session-modes';
+      el.setAttribute('role', 'group');
+      el.setAttribute('aria-label', '会话模式切换');
+      el.innerHTML =
+        '<button type="button" class="ag-sm-pill" data-mode="ponytail"><span class="ag-sm-dot"></span><span class="ag-sm-label">Ponytail</span></button>' +
+        '<button type="button" class="ag-sm-pill" data-mode="adhd"><span class="ag-sm-dot"></span><span class="ag-sm-label">ADHD</span></button>';
+      el.addEventListener('click', (e) => {
+        if (!e) return;
+        const pill = e.target && e.target.closest ? e.target.closest('.ag-sm-pill') : null;
+        if (!pill) return;
+        e.stopPropagation();
+        e.preventDefault();
+        const modeKey = pill.getAttribute('data-mode');
+        if (modeKey === 'ponytail' || modeKey === 'adhd') handleModePillActivate(modeKey);
+      });
+    }
+    if (host !== btn && typeof getComputedStyle === 'function') {
+      try {
+        if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
+      } catch {}
+    }
+    if (el.parentElement !== host) {
+      try {
+        if (host !== btn && btn.nextSibling) host.insertBefore(el, btn.nextSibling);
+        else host.appendChild(el);
+      } catch {
+        return null;
+      }
+    }
+    if (host !== btn && btn.offsetHeight > 0) {
+      el.setAttribute('data-positioned', 'sibling');
+      const nextTop = Math.round(btn.offsetTop + btn.offsetHeight / 2) + 'px';
+      if (el.style.top !== nextTop) el.style.top = nextTop;
+    }
+    if ((observedBtn !== btn || observedHost !== host) && typeof ResizeObserver !== 'undefined') {
+      if (resizeObs) {
+        try { resizeObs.disconnect(); } catch {}
+      }
+      observedBtn = btn;
+      observedHost = host;
+      resizeObs = new ResizeObserver(() => renderSessionModes());
+      try {
+        resizeObs.observe(btn);
+        if (host !== btn) resizeObs.observe(host);
+      } catch {}
+    }
+    return el;
+  }
+
+  function updateModePill(pill, label, state, title, disabled) {
+    if (!pill) return;
+    pill.setAttribute('data-state', state);
+    pill.setAttribute('title', title);
+    pill.setAttribute('aria-label', title.split('\n')[0]);
+    if (disabled) pill.setAttribute('data-disabled', 'true');
+    else pill.removeAttribute('data-disabled');
+    const labelEl = pill.querySelector('.ag-sm-label');
+    if (labelEl && labelEl.textContent !== label) labelEl.textContent = label;
+  }
+
+  function renderSessionModes() {
+    if (disposed) return;
+    const btn = document.querySelector('[data-testid="settings-button"]');
+    if (!btn) return;
+    const el = ensureModesContainer(btn);
+    if (!el) return;
+
+    const cid = getActiveMainCid();
+    const tooNarrow = btn.clientWidth > 0 && btn.clientWidth < MIN_BTN_WIDTH;
+    if (!cid || tooNarrow) {
+      if (lastRenderSig !== 'hidden') {
+        el.hidden = true;
+        lastRenderSig = 'hidden';
+      }
+      return;
+    }
+
+    const { modes, turnCount } = resolveEffectiveModes(cid);
+    requestModesIfNeeded(cid, false, turnCount);
+    const p = modes && modes.ponytail ? modes.ponytail : null;
+    const a = modes && modes.adhd ? modes.adhd : null;
+    const bridgeMissing = typeof window.__agRequestSessionModes !== 'function';
+    const reqStarted = modeReqStartedAt.get(cid) || 0;
+    const timedOut = !modes && (bridgeMissing || (reqStarted > 0 && Date.now() - reqStarted >= 3000));
+
+    const pState = p ? (p.active ? 'on' : 'off') : timedOut ? 'off' : 'loading';
+    const aState = a ? (a.active ? 'on' : 'off') : timedOut ? 'off' : 'loading';
+    const pLabel = p && p.active && p.level && p.level !== 'full' ? 'Ponytail·' + p.level[0].toUpperCase() : 'Ponytail';
+    const pTitle = formatModeTitle('Ponytail', p, true, timedOut);
+    const aTitle = formatModeTitle('i-have-adhd', a, false, timedOut);
+    const pDisabled = Boolean(p && p.source === 'plugin-disabled');
+    const aDisabled = Boolean(a && a.source === 'plugin-disabled');
+
+    const sig = [cid, pState, pLabel, pTitle, pDisabled, aState, aTitle, aDisabled, el.style.top].join('|');
+    if (sig === lastRenderSig && !el.hidden) return;
+    lastRenderSig = sig;
+    el.hidden = false;
+
+    updateModePill(el.querySelector('[data-mode="ponytail"]'), pLabel, pState, pTitle, pDisabled);
+    updateModePill(el.querySelector('[data-mode="adhd"]'), 'ADHD', aState, aTitle, aDisabled);
+  }
+
+  function scheduleRender() {
+    if (disposed || obsTimer) return;
+    obsTimer = setTimeout(() => {
+      obsTimer = null;
+      renderSessionModes();
+    }, 100);
+  }
+
+  const setter = (cid, modes) => {
+    if (disposed || !cid || !modes) return;
+    modesByCid[String(cid).toLowerCase()] = modes;
+    renderSessionModes();
+  };
+  window.__ag_set_session_modes = setter;
+
+  const origRouteChange = typeof window.__ag_on_route_change === 'function' ? window.__ag_on_route_change : null;
+  const wrappedRouteChange = function () {
+    const res = origRouteChange ? origRouteChange.apply(this, arguments) : undefined;
+    scheduleRender();
+    return res;
+  };
+  if (origRouteChange) window.__ag_on_route_change = wrappedRouteChange;
+
+  const SELF_SEL = '#' + CONTAINER_ID + ', #' + TOAST_ID;
+  const observer =
+    typeof MutationObserver !== 'undefined'
+      ? new MutationObserver((mutations) => {
+          for (let i = 0; i < mutations.length; i++) {
+            const t = mutations[i] && mutations[i].target;
+            const el = t && t.nodeType === 1 ? t : t && t.parentElement;
+            if (!el || !el.closest || !el.closest(SELF_SEL)) {
+              scheduleRender();
+              return;
+            }
+          }
+        })
+      : null;
+  if (observer && document.body) {
+    try { observer.observe(document.body, { childList: true, subtree: true }); } catch {}
+  }
+
+  const onPop = () => scheduleRender();
+  window.addEventListener('popstate', onPop);
+  const pollTimer = setInterval(() => {
+    if (!document.hidden) renderSessionModes();
+  }, 1500);
+
+  function teardown() {
+    disposed = true;
+    if (obsTimer) clearTimeout(obsTimer);
+    if (toastTimer) clearTimeout(toastTimer);
+    clearInterval(pollTimer);
+    window.removeEventListener('popstate', onPop);
+    if (observer) { try { observer.disconnect(); } catch {} }
+    if (resizeObs) { try { resizeObs.disconnect(); } catch {} }
+    if (window.__ag_set_session_modes === setter) {
+      try { delete window.__ag_set_session_modes; } catch { window.__ag_set_session_modes = null; }
+    }
+    if (origRouteChange && window.__ag_on_route_change === wrappedRouteChange) {
+      window.__ag_on_route_change = origRouteChange;
+    }
+    if (window.__ag_teardown_session_modes_fn === teardown) delete window.__ag_teardown_session_modes_fn;
+    for (const id of [CONTAINER_ID, TOAST_ID]) {
+      try { document.getElementById(id)?.remove(); } catch {}
+    }
+  }
+
+  window.__ag_teardown_session_modes_fn = teardown;
+  if (ctx && typeof ctx.onCleanup === 'function') {
+    ctx.onCleanup(teardown);
+  } else if (Array.isArray(window.__ag_cleanup_fns)) {
+    window.__ag_cleanup_fns.push(teardown);
+  }
+
+  renderSessionModes();
+  const initialCid = getActiveMainCid();
+  if (initialCid) requestModesIfNeeded(initialCid, true);
+})(typeof ctx !== 'undefined' ? ctx : undefined);
+/* __AG_USER_SESSION_MODES_END__ */

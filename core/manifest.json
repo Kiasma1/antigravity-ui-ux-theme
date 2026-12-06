@@ -16,8 +16,8 @@
   },
   "files": {
     "daemon.mjs": {
-      "sha256": "5e17e5e6743e674afe89935445ac7e5936f3f71d8b585e8e0883a3996a3bdde8",
-      "bytes": 420737
+      "sha256": "ea7d70a21f3dd4adf21a52df9957acd741dba890964712186f8967fd175416b4",
+      "bytes": 432100
     },
     "runtime.js": {
       "sha256": "649bcd35971e04cfcf1e855372a4c2d90f5d418e363fc47cd87ad11f014486f2",
