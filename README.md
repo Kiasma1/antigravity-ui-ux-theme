@@ -2,7 +2,7 @@
 
 # Antigravity UI / UX Theme Suite
 
-**面向 Google Antigravity 桌面端的全套 UI / UX 整合配置：方案 A「信号灯塔」三态动效 · 支线提问三处联动 · 铃铛未读置顶与角标 · 常亮三档限额预警 · Ponytail / ADHD 模式胶囊 · 对话书签 · Add Model 中文兼容补丁**
+**面向 Google Antigravity 桌面端的全套 UI / UX 整合配置：方案 A「信号灯塔」三态动效 · 支线提问三处联动 · 铃铛未读置顶与一键已读 · 常亮三档限额预警 · Ponytail / ADHD 模式胶囊 · 对话书签 · Add Model 中文兼容补丁**
 
 [![Antigravity](https://img.shields.io/badge/Antigravity-2.34%2B%20%2F%202.38%2B-0D9488?style=flat-square)](#快速安装)
 [![Base Core](https://img.shields.io/badge/Core-Chuanban%20v6.3.4-2563EB?style=flat-square)](#上游来源fork-关系与开源协议总表)
@@ -26,7 +26,7 @@
 | 模块 / 目录 | 上游 GitHub 仓库 | 原作者 | 上游协议 | 集成方式 | 本仓库二次改动与增强 |
 | :--- | :--- | :--- | :---: | :--- | :--- |
 | **主题注入内核 & 8 套原生主题 & Token 统计**<br/>`core/` · `install.mjs` · `plugins/chuanban-*` | [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) (`v6.3.4`) | `@Anarcadia` | MIT | 基于上游同步二开 | ① 修复 Windows 下右键本地中文 HTML「在浏览器中打开」静默失效与后台 Chrome 不前置（`127.0.0.1` 随机 Token 静态预览 + 前台 `openExternal`）；② 集成只读 SQLite `session-modes` 解析与 `__agRequestSessionModes` CDP 绑定，实时驱动 `Ponytail` / `ADHD` 模式胶囊；③ 同步重算 `core/manifest.json` SHA-256 |
-| **侧边栏铃铛视图 & 折叠项目角标**<br/>`user/custom.js` · `user/custom.css` | [wysxxx/antigravity-sidebar-enhance](https://github.com/wysxxx/antigravity-sidebar-enhance) | `@wysxxx` | MIT | 深度二开内嵌 `user/` | 重构铃铛筛选：新增全库捞取不截断的独立「未读」置顶分组（手动标未读优先 + 含已置顶未读 + 普通已读独立留 15 条）、铃铛右上角实时数字角标、未读行一键「标为已读 ✓」、以及 `preset="native"` 样式桥接器 `#ag-sb-native-css-bridge` |
+| **侧边栏铃铛视图 & 折叠项目角标**<br/>`user/custom.js` · `user/custom.css` | [wysxxx/antigravity-sidebar-enhance](https://github.com/wysxxx/antigravity-sidebar-enhance) | `@wysxxx` | MIT | 深度二开内嵌 `user/` | 重构铃铛筛选：新增全库捞取不截断的独立「未读」置顶分组（手动标未读优先 + 含已置顶未读 + 普通已读独立留 15 条）、未读行悬停一键「标为已读 ✓」、以及 `preset="native"` 样式桥接器 `#ag-sb-native-css-bridge` |
 | **侧边栏 Fiber / Redux 状态思路** | [fxzer/agy-kit](https://github.com/fxzer/agy-kit) | `@fxzer` | MIT | 架构参考 | 沿用其 Fiber/Redux 聚合模型并扩展出「信号灯塔」三态视觉与支线三处事件订阅 |
 | **左下角限额卡片样式基础** | [ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui) | `@ghang` | MIT | 已合入上游 `v6.3.4` + `user/` 覆盖 | 新增 `__AG_USER_QUOTA_VIVID__` 围栏，解除上游静息淡灰遮罩，让圆环/进度条/数字在未悬停时常亮绿 / 橙黄 / 红三档语义预警色 |
 | **对话内消息书签 & 跨会话定位**<br/>`plugins/agy-bookmarks/` | [LNPANDY/agy-bookmarks](https://github.com/LNPANDY/agy-bookmarks) (`v0.2.0`) | `@LNPANDY` | MIT | 原样打包附带（可选启用） | 保留上游 MIT 源码与独立安装脚本，支持对话内收藏单条消息、备注、色标与跨会话跳转 |
@@ -40,7 +40,7 @@
 
 1. **进行中太暗淡、提问与未读混色**：原版 4 点图标仅 `4px` 淡灰，等待你拍板的「提问态」和「普通未读」共用浅蓝，多会话并行时极易漏看卡住的任务。
 2. **右侧支线提问完全无提示**：原生 `sideQuestionView` 标签硬编码静态图标，一旦切标签或收起右侧栏，不知道后台支线在算还是已答完。
-3. **铃铛视图挤掉手动标记的「稍后阅读」**：原版铃铛只截最近 15 条，几天前专门标未读提醒自己以后看的重要会话会被新对话挤出列表，且铃铛图标本身没有角标计数。
+3. **铃铛视图挤掉手动标记的「稍后阅读」**：原版铃铛只截最近 15 条，几天前专门标未读提醒自己以后看的重要会话会被新对话挤出列表，且消未读必须点进会话或展开二级菜单。
 4. **限额卡片 100% 却是淡灰**：上游默认把未悬停时的满额圆环/进度条做成淡灰，容易误以为额度耗尽或未加载。
 5. **中文汉化下 `antigravity-add-model` 消失 & Windows 浏览器打开不前置**：汉化后上游英文 DOM 正则失配导致设置页看不到 `Add model`；Windows 下右键本地中文 HTML「在浏览器中打开」因 `url.dll` ANSI 解码与后台前台锁导致失效或不置顶。
 
@@ -61,15 +61,14 @@
 
 ---
 
-## 二、铃铛视图升级：全库未读置顶、实时角标与一键已读
+## 二、铃铛视图升级：全库未读置顶与一键已读
 
-面向把「标为未读」当成**稍后阅读 / 待办清单**的重度多会话工作流，彻底重构了侧边栏铃铛按钮与列表筛选逻辑：
+面向把「标为未读」当成**稍后阅读 / 待办清单**的重度多会话工作流，重构了侧边栏铃铛列表筛选与消未读交互（保持铃铛图标本身极简无角标干扰）：
 
-<img src="./assets/preview-bell-unread-inbox.png" alt="铃铛视图升级：全库未读置顶、实时数字角标与悬停一键标为已读对比" width="100%" />
+<img src="./assets/preview-bell-unread-inbox.png" alt="铃铛视图升级：全库未读置顶与悬停一键标为已读对比" width="100%" />
 
 - **独立「未读」置顶分组**：按 **`进行中` → `未读` → `今天 / 昨天 / 更早`** 排列；`进行中` 与 `未读` 从全库所有会话中捞取且**永不截断**，下方普通已读会话独立保留最近 `15` 条。
 - **手动未读优先 + 完整清单**：合并你手动右键「标为未读」的旧会话与 AI 新回复自然未读，**手动标未读排在最前**，即使该会话同时已在顶部「已置顶」区也会保留在「未读」分组里，确保折叠置顶区也不漏看。
-- **铃铛右上角实时数字角标**：显示 `待处理 + 未读` 总数（超 99 显示 `99+`）；有待处理亮橙红、仅未读亮钴蓝、归零自动隐藏，停留在「项目管理」视图时同样实时刷新。
 - **未读行悬停一键「标为已读 ✓」**：悬停在未读行上时，操作栏最左侧新增 `✓` 按钮，不用点开会话或展开 `⋮` 即可一键消掉待读。
 
 ---
@@ -204,8 +203,8 @@ antigravity-ui-ux-theme/
 ├── core/                              # 注入内核（v6.3.4 + Windows 前台本地预览修复 + 同步 manifest.json）
 ├── user/                              # 无损改装层（独立围栏，2.5s 自动热重载）
 │   ├── config.json                    # 预设、汉化与模块开关
-│   ├── custom.css                     # 侧边栏增强 + 方案 A + 支线联动 + 铃铛角标 + 常亮限额三档色
-│   ├── custom.js                      # 铃铛未读置顶与一键已读 + native 桥接 + 支线三态订阅器
+│   ├── custom.css                     # 侧边栏增强 + 方案 A + 支线联动 + 常亮限额三档色 + 模式胶囊
+│   ├── custom.js                      # 铃铛未读置顶与一键已读 + native 桥接 + 支线三态订阅器 + 模式胶囊
 │   └── i18n.override.json             # 个人汉化词条覆盖入口
 ├── plugins/                           # 官方原生插件包（零 ASAR）
 │   ├── chuanban-antigravity-themes/   # 8 套主题预设（v6.3.4）

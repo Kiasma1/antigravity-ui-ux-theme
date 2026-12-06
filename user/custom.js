@@ -610,22 +610,6 @@
     return summary?.trajectoryMetadata?.workspaceUris?.[0] || '';
   }
 
-  function computeBellBadgeInfo(state, activeCascadeId, hasFocus = true) {
-    const summaries = state?.trajectorySummaries?.summaries || {};
-    let pendingCount = 0;
-    let unreadCount = 0;
-    for (const [id, summary] of Object.entries(summaries)) {
-      if (isHiddenConversation(id, summary)) continue;
-      if (!(summary.annotations?.title || summary.summary)) continue;
-      const status = classifyConversation(id, summary, state, activeCascadeId, hasFocus);
-      if (status?.kind === 'pending') pendingCount += 1;
-      else if (status?.kind === 'unread') unreadCount += 1;
-    }
-    const total = pendingCount + unreadCount;
-    const kind = pendingCount > 0 ? 'pending' : unreadCount > 0 ? 'unread' : '';
-    return { pendingCount, unreadCount, total, kind };
-  }
-
   function selectRecentConversations(state, projectLabels, activeCascadeId, hasFocus = true, limit = RECENT_LIMIT) {
     const summaries = state?.trajectorySummaries?.summaries || {};
     const activeItems = [];
@@ -1137,7 +1121,7 @@
       }
     }
 
-    ensureHeaderControls(sectionHdr, zh, badgeInfo = null) {
+    ensureHeaderControls(sectionHdr, zh) {
       const t = getCopy(zh);
       const actions = findHeaderActionsContainer(sectionHdr);
       if (actions) {
@@ -1160,32 +1144,8 @@
           });
           actions.insertBefore(btn, actions.firstChild || null);
         }
-        const total = badgeInfo?.total || 0;
-        const kind = badgeInfo?.kind || '';
-        let badgeEl = btn.querySelector?.('.ag-sb-bell-badge');
-        if (total > 0) {
-          if (!badgeEl) {
-            badgeEl = document.createElement('span');
-            badgeEl.className = 'ag-sb-bell-badge';
-            badgeEl.setAttribute('aria-hidden', 'true');
-            badgeEl.setAttribute('data-ag-sb-ui', '1');
-            btn.appendChild(badgeEl);
-          }
-          const badgeText = total > 99 ? '99+' : String(total);
-          if (badgeEl.textContent !== badgeText) badgeEl.textContent = badgeText;
-          if (badgeEl.getAttribute('data-kind') !== kind) badgeEl.setAttribute('data-kind', kind);
-        } else if (badgeEl) {
-          badgeEl.remove();
-        }
-        const countParts = [];
-        if (badgeInfo?.pendingCount > 0) {
-          countParts.push(zh ? `${badgeInfo.pendingCount} 待处理` : `${badgeInfo.pendingCount} pending`);
-        }
-        if (badgeInfo?.unreadCount > 0) {
-          countParts.push(zh ? `${badgeInfo.unreadCount} 未读` : `${badgeInfo.unreadCount} unread`);
-        }
-        const suffix = countParts.length ? (zh ? `（${countParts.join(' · ')}）` : ` (${countParts.join(' · ')})`) : '';
-        const tip = this.recentMode ? t.toggleToProjects : `${t.toggleToRecent}${suffix}`;
+        btn.querySelector?.('.ag-sb-bell-badge')?.remove();
+        const tip = this.recentMode ? t.toggleToProjects : t.toggleToRecent;
         if (btn.getAttribute('aria-pressed') !== String(this.recentMode)) {
           btn.setAttribute('aria-pressed', String(this.recentMode));
         }
@@ -1547,27 +1507,7 @@
 
       const zh = isZhLang();
       const t = getCopy(zh);
-      const state = store.getState();
-      const activeId =
-        (typeof location === 'object' ? location.pathname.match(/\/c\/([a-f0-9-]{36})/i)?.[1] : null) || null;
-      const hasFocus = typeof document.hasFocus === 'function' ? document.hasFocus() : true;
-      const summariesRef = state?.trajectorySummaries?.summaries || null;
-      const viewedRef = state?.conversation?.localLastViewedTimes || null;
-      const badgeKey = `${activeId || ''}|${hasFocus ? 1 : 0}|${zh ? 1 : 0}`;
-      let badgeInfo = this.lastBadgeInfo || null;
-      if (
-        !badgeInfo ||
-        summariesRef !== this.lastBadgeSummariesRef ||
-        viewedRef !== this.lastBadgeViewedRef ||
-        badgeKey !== this.lastBadgeKey
-      ) {
-        badgeInfo = computeBellBadgeInfo(state, activeId, hasFocus);
-        this.lastBadgeInfo = badgeInfo;
-        this.lastBadgeSummariesRef = summariesRef;
-        this.lastBadgeViewedRef = viewedRef;
-        this.lastBadgeKey = badgeKey;
-      }
-      this.ensureHeaderControls(sectionHdr, zh, badgeInfo);
+      this.ensureHeaderControls(sectionHdr, zh);
 
       const listRoot = sidebar.firstElementChild || sidebar;
       let stickyHdr = sectionHdr;
@@ -1581,6 +1521,13 @@
         this.clearModeAttrs();
         return;
       }
+
+      const state = store.getState();
+      const activeId =
+        (typeof location === 'object' ? location.pathname.match(/\/c\/([a-f0-9-]{36})/i)?.[1] : null) || null;
+      const hasFocus = typeof document.hasFocus === 'function' ? document.hasFocus() : true;
+      const summariesRef = state?.trajectorySummaries?.summaries || null;
+      const viewedRef = state?.conversation?.localLastViewedTimes || null;
 
       listRoot.setAttribute?.(LIST_ROOT_ATTR, '1');
       this.stickyHdrEl?.setAttribute?.(STICKY_HDR_ATTR, '1');
