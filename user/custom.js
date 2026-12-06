@@ -63,15 +63,17 @@
       title: 'Recent',
       aria: 'Recent conversations',
       empty: 'No recent conversations',
-      toggleToRecent: 'Switch to Recent (15)',
+      toggleToRecent: 'Switch to Unread & Recent',
       toggleToProjects: 'Back to Projects',
       groupActive: 'Active',
+      groupUnread: 'Unread',
       groupToday: 'Today',
       groupYesterday: 'Yesterday',
       groupEarlier: 'Earlier',
       pendingLabel: 'action required',
       runningLabel: 'running',
       unreadLabel: 'unread',
+      actMarkRead: 'Mark as read',
       actArchive: 'Archive conversation',
       actStop: 'Stop execution',
       actPin: 'Pin conversation',
@@ -104,15 +106,17 @@
       title: '最近',
       aria: '最近任务',
       empty: '暂无最近对话',
-      toggleToRecent: '切换为最近任务（15 条）',
+      toggleToRecent: '切换为未读与最近任务',
       toggleToProjects: '返回项目管理',
       groupActive: '进行中',
+      groupUnread: '未读',
       groupToday: '今天',
       groupYesterday: '昨天',
       groupEarlier: '更早',
       pendingLabel: '待处理',
       runningLabel: '运行中',
       unreadLabel: '已完成未读',
+      actMarkRead: '标为已读',
       actArchive: '归档对话',
       actStop: '停止执行',
       actPin: '置顶对话',
@@ -146,6 +150,8 @@
   // Native Material Symbols SVGs (0 -960 960 960) matching Antigravity 2.35.0
   const BELL_SVG =
     '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M180-210v-60h70v-290q0-88 53.5-154.5T440-802v-28q0-17 11.5-28.5T480-870q17 0 28.5 11.5T520-830v28q83 21 136.5 87.5T710-560v290h70v60H180Zm300-300Zm0 410q-33 0-56.5-23.5T400-180h160q0 33-23.5 56.5T480-100ZM310-270h340v-290q0-71-49.5-120.5T480-730q-71 0-120.5 49.5T310-560v290Z"/></svg>';
+  const MARK_READ_SVG =
+    '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M382-240 154-468l57-57 171 171 367-367 57 57-424 424Z"/></svg>';
   const ARCHIVE_SVG =
     '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 -960 960 960" fill="currentColor" aria-hidden="true"><path d="M480-256.16L626.15-402.31L584-444.46l-74,74v-178H450v178l-74-74l-42.15,42.15L480-256.16ZM200-643.85v431.54q0,5.39 3.46,8.85t8.85,3.46H747.69q5.39,0 8.85-3.46t3.46-8.85V-643.85H200ZM215.39-140q-29.92,0-52.65-22.73T140-215.39V-679.77q0-12.85 4.12-24.5t12.35-21.5l56.15-67.92q9.85-12.85 24.62-19.58T268.46-820h422.3q16.46,0 31.42,6.73T747-793.69L803.54-725q8.23,9.85 12.35,21.69T820-678.61v463.23q0,29.92-22.73,52.65T744.61-140H215.39Zm0.23-563.84H744l-43.62-51.92q-1.92-1.92-4.42-3.08T690.77-760H268.85q-2.69,0-5.19,1.15t-4.42,3.08l-43.62,51.92Z"/></svg>';
   const STOP_SVG =
@@ -604,21 +610,42 @@
     return summary?.trajectoryMetadata?.workspaceUris?.[0] || '';
   }
 
+  function computeBellBadgeInfo(state, activeCascadeId, hasFocus = true) {
+    const summaries = state?.trajectorySummaries?.summaries || {};
+    let pendingCount = 0;
+    let unreadCount = 0;
+    for (const [id, summary] of Object.entries(summaries)) {
+      if (isHiddenConversation(id, summary)) continue;
+      if (!(summary.annotations?.title || summary.summary)) continue;
+      const status = classifyConversation(id, summary, state, activeCascadeId, hasFocus);
+      if (status?.kind === 'pending') pendingCount += 1;
+      else if (status?.kind === 'unread') unreadCount += 1;
+    }
+    const total = pendingCount + unreadCount;
+    const kind = pendingCount > 0 ? 'pending' : unreadCount > 0 ? 'unread' : '';
+    return { pendingCount, unreadCount, total, kind };
+  }
+
   function selectRecentConversations(state, projectLabels, activeCascadeId, hasFocus = true, limit = RECENT_LIMIT) {
     const summaries = state?.trajectorySummaries?.summaries || {};
-    const list = [];
+    const activeItems = [];
+    const unreadItems = [];
+    const recentReadItems = [];
+    let pendingCount = 0;
     for (const [id, summary] of Object.entries(summaries)) {
       if (isHiddenConversation(id, summary)) continue;
       const title = summary.annotations?.title || summary.summary;
       if (!title) continue;
       const updatedAt = Math.max(secondsOf(summary.lastModifiedTime), secondsOf(summary.createdTime));
       const status = classifyConversation(id, summary, state, activeCascadeId, hasFocus);
-      const priority = status?.kind === 'pending' ? 3 : status?.kind === 'running' ? 2 : 1;
+      const kind = status?.kind || '';
+      const markedUnread = Boolean(summary.annotations?.markedAsUnread);
+      const priority = kind === 'pending' ? 3 : kind === 'running' ? 2 : kind === 'unread' ? 1.5 : 1;
       const project = resolveProjectLabel(summary, projectLabels);
       const projectId = project ? resolveProjectId(summary, projectLabels, project) : '';
       const pinned = Boolean(summary.annotations?.pinned);
-      const isUnread = status?.kind === 'unread' || Boolean(summary.annotations?.markedAsUnread);
-      list.push({
+      const isUnread = kind === 'unread' || markedUnread;
+      const entry = {
         id,
         title,
         project,
@@ -627,11 +654,29 @@
         status,
         priority,
         pinned,
-        isUnread
-      });
+        isUnread,
+        markedUnread
+      };
+      if (kind === 'pending' || kind === 'running') {
+        if (kind === 'pending') pendingCount += 1;
+        activeItems.push(entry);
+      } else if (kind === 'unread') {
+        unreadItems.push(entry);
+      } else {
+        recentReadItems.push(entry);
+      }
     }
-    list.sort((a, b) => b.priority - a.priority || b.updatedAt - a.updatedAt);
-    return { items: list.slice(0, limit), total: list.length };
+    activeItems.sort((a, b) => b.priority - a.priority || b.updatedAt - a.updatedAt);
+    // 手动标未读优先排在最前，同类内部按更新时间倒序
+    unreadItems.sort((a, b) => (b.markedUnread ? 1 : 0) - (a.markedUnread ? 1 : 0) || b.updatedAt - a.updatedAt);
+    recentReadItems.sort((a, b) => b.updatedAt - a.updatedAt);
+    const items = [...activeItems, ...unreadItems, ...recentReadItems.slice(0, limit)];
+    return {
+      items,
+      total: activeItems.length + unreadItems.length + recentReadItems.length,
+      pendingCount,
+      unreadCount: unreadItems.length
+    };
   }
 
   function groupRecentConversations(items, nowMs = Date.now(), zh = isZhLang()) {
@@ -644,6 +689,7 @@
 
     const buckets = [
       { key: 'active', label: t.groupActive, items: [] },
+      { key: 'unread', label: t.groupUnread, items: [] },
       { key: 'today', label: t.groupToday, items: [] },
       { key: 'yesterday', label: t.groupYesterday, items: [] },
       { key: 'earlier', label: t.groupEarlier, items: [] }
@@ -652,12 +698,14 @@
     for (const item of items || []) {
       if (item.priority >= 2) {
         buckets[0].items.push(item);
-      } else if (item.updatedAt >= todayStartSec) {
+      } else if (item.status?.kind === 'unread') {
         buckets[1].items.push(item);
-      } else if (item.updatedAt >= yesterdayStartSec) {
+      } else if (item.updatedAt >= todayStartSec) {
         buckets[2].items.push(item);
-      } else {
+      } else if (item.updatedAt >= yesterdayStartSec) {
         buckets[3].items.push(item);
+      } else {
+        buckets[4].items.push(item);
       }
     }
 
@@ -750,9 +798,10 @@
       } else if (action === 'toggle-read') {
         if (typeof svc?.updateConversationAnnotations === 'function') {
           if (item.isUnread) {
+            const viewSec = Math.max(Math.floor(Date.now() / 1000), (item.updatedAt || 0) + 1);
             await svc.updateConversationAnnotations(
               id,
-              { markedAsUnread: false, lastUserViewTime: { seconds: Math.floor(Date.now() / 1000) } },
+              { markedAsUnread: false, lastUserViewTime: { seconds: viewSec } },
               true
             );
           } else {
@@ -1067,7 +1116,7 @@
       this.unsubscribe?.();
       this.storeRef = store;
       this.unsubscribe = store.subscribe(() => {
-        if (this.recentMode && !this.renamingId) this.scheduleSync();
+        if (!this.renamingId) this.scheduleSync();
       });
     }
 
@@ -1088,7 +1137,7 @@
       }
     }
 
-    ensureHeaderControls(sectionHdr, zh) {
+    ensureHeaderControls(sectionHdr, zh, badgeInfo = null) {
       const t = getCopy(zh);
       const actions = findHeaderActionsContainer(sectionHdr);
       if (actions) {
@@ -1111,7 +1160,32 @@
           });
           actions.insertBefore(btn, actions.firstChild || null);
         }
-        const tip = this.recentMode ? t.toggleToProjects : t.toggleToRecent;
+        const total = badgeInfo?.total || 0;
+        const kind = badgeInfo?.kind || '';
+        let badgeEl = btn.querySelector?.('.ag-sb-bell-badge');
+        if (total > 0) {
+          if (!badgeEl) {
+            badgeEl = document.createElement('span');
+            badgeEl.className = 'ag-sb-bell-badge';
+            badgeEl.setAttribute('aria-hidden', 'true');
+            badgeEl.setAttribute('data-ag-sb-ui', '1');
+            btn.appendChild(badgeEl);
+          }
+          const badgeText = total > 99 ? '99+' : String(total);
+          if (badgeEl.textContent !== badgeText) badgeEl.textContent = badgeText;
+          if (badgeEl.getAttribute('data-kind') !== kind) badgeEl.setAttribute('data-kind', kind);
+        } else if (badgeEl) {
+          badgeEl.remove();
+        }
+        const countParts = [];
+        if (badgeInfo?.pendingCount > 0) {
+          countParts.push(zh ? `${badgeInfo.pendingCount} 待处理` : `${badgeInfo.pendingCount} pending`);
+        }
+        if (badgeInfo?.unreadCount > 0) {
+          countParts.push(zh ? `${badgeInfo.unreadCount} 未读` : `${badgeInfo.unreadCount} unread`);
+        }
+        const suffix = countParts.length ? (zh ? `（${countParts.join(' · ')}）` : ` (${countParts.join(' · ')})`) : '';
+        const tip = this.recentMode ? t.toggleToProjects : `${t.toggleToRecent}${suffix}`;
         if (btn.getAttribute('aria-pressed') !== String(this.recentMode)) {
           btn.setAttribute('aria-pressed', String(this.recentMode));
         }
@@ -1473,7 +1547,27 @@
 
       const zh = isZhLang();
       const t = getCopy(zh);
-      this.ensureHeaderControls(sectionHdr, zh);
+      const state = store.getState();
+      const activeId =
+        (typeof location === 'object' ? location.pathname.match(/\/c\/([a-f0-9-]{36})/i)?.[1] : null) || null;
+      const hasFocus = typeof document.hasFocus === 'function' ? document.hasFocus() : true;
+      const summariesRef = state?.trajectorySummaries?.summaries || null;
+      const viewedRef = state?.conversation?.localLastViewedTimes || null;
+      const badgeKey = `${activeId || ''}|${hasFocus ? 1 : 0}|${zh ? 1 : 0}`;
+      let badgeInfo = this.lastBadgeInfo || null;
+      if (
+        !badgeInfo ||
+        summariesRef !== this.lastBadgeSummariesRef ||
+        viewedRef !== this.lastBadgeViewedRef ||
+        badgeKey !== this.lastBadgeKey
+      ) {
+        badgeInfo = computeBellBadgeInfo(state, activeId, hasFocus);
+        this.lastBadgeInfo = badgeInfo;
+        this.lastBadgeSummariesRef = summariesRef;
+        this.lastBadgeViewedRef = viewedRef;
+        this.lastBadgeKey = badgeKey;
+      }
+      this.ensureHeaderControls(sectionHdr, zh, badgeInfo);
 
       const listRoot = sidebar.firstElementChild || sidebar;
       let stickyHdr = sectionHdr;
@@ -1493,15 +1587,9 @@
       sidebar.setAttribute?.(RECENT_MODE_ATTR, '1');
       sectionHdr.setAttribute?.(RECENT_MODE_ATTR, '1');
 
-      const state = store.getState();
-      const activeId =
-        (typeof location === 'object' ? location.pathname.match(/\/c\/([a-f0-9-]{36})/i)?.[1] : null) || null;
-      const hasFocus = typeof document.hasFocus === 'function' ? document.hasFocus() : true;
       const nowMs = Date.now();
       const nowDate = new Date(nowMs);
       const dayKey = `${nowDate.getFullYear()}-${nowDate.getMonth()}-${nowDate.getDate()}`;
-      const summariesRef = state?.trajectorySummaries?.summaries || null;
-      const viewedRef = state?.conversation?.localLastViewedTimes || null;
       const inputMeta = `${activeId || ''}|${hasFocus ? 1 : 0}|${zh ? 1 : 0}|${this.renamingId || ''}|${this.menuOpenId || ''}|${dayKey}|${this.limit}`;
       const wrap = this.ensureListWrap(listRoot, this.stickyHdrEl);
       if (wrap.getAttribute('aria-label') !== t.aria) wrap.setAttribute('aria-label', t.aria);
@@ -1536,7 +1624,7 @@
             `${grp.key}[${grp.items
               .map(
                 (item) =>
-                  `${item.id}|${item.title}|${item.project}|${item.status?.kind || ''}|${item.status?.subkind || ''}|${item.pinned ? 1 : 0}|${item.isUnread ? 1 : 0}|${item.id === activeId ? 1 : 0}|${this.renamingId === item.id ? 1 : 0}|${this.menuOpenId === item.id ? 1 : 0}`
+                  `${item.id}|${item.title}|${item.project}|${item.status?.kind || ''}|${item.status?.subkind || ''}|${item.pinned ? 1 : 0}|${item.isUnread ? 1 : 0}|${item.markedUnread ? 1 : 0}|${item.id === activeId ? 1 : 0}|${this.renamingId === item.id ? 1 : 0}|${this.menuOpenId === item.id ? 1 : 0}`
               )
               .join(';')}]`
         )
@@ -1573,11 +1661,17 @@
                     ? `<span class="ag-sb-recent-project" data-ag-no-i18n="1" title="${esc(item.project)}">${esc(item.project)}</span>`
                     : '';
 
+                  const isUnreadRow = item.status?.kind === 'unread';
+                  const markReadBtnHtml = isUnreadRow
+                    ? `<button type="button" class="ag-sb-row-act-btn ag-sb-act-mark-read" data-recent-action="toggle-read" aria-label="${esc(t.actMarkRead)}" title="${esc(t.actMarkRead)}">${MARK_READ_SVG}</button>`
+                    : '';
+
                   return `
                     <div role="button" tabindex="0" class="ag-sb-recent-row agy-sidebar-row group" data-recent-id="${esc(item.id)}" data-selected="${selected}" data-pinned="${item.pinned}"${isMenuOpen ? ' data-menu-open="1"' : ''}${isRenaming ? ' data-renaming="1"' : ''}>
                       <span class="ag-sb-recent-row-left">${statusHtml}${pinDotHtml}${titleHtml}</span>
                       ${projHtml}
                       <span class="ag-sb-row-actions">
+                        ${markReadBtnHtml}
                         <button type="button" class="ag-sb-row-act-btn" data-recent-action="${firstAct}" aria-label="${esc(firstLabel)}" title="${esc(firstLabel)}">${firstSvg}</button>
                         <button type="button" class="ag-sb-row-act-btn" data-recent-action="pin" data-pinned="${item.pinned}" aria-label="${esc(pinLabel)}" title="${esc(pinLabel)}">${pinSvg}</button>
                         <button type="button" class="ag-sb-row-act-btn" data-recent-action="more" aria-label="${esc(t.actMore)}" title="${esc(t.actMore)}">${KEBAB_SVG}</button>

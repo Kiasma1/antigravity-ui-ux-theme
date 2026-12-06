@@ -1381,6 +1381,43 @@ html[data-ag-window-hidden="1"] .ag-sq-row-pill-dot::after {
 
 
 /* __AG_USER_QUOTA_VIVID_START__ */
+/* 铃铛数字角标与未读行一键已读按钮（复用方案 A 语义色变量） */
+button.ag-sb-recent-bell-btn {
+  position: relative !important;
+  overflow: visible !important;
+}
+
+button.ag-sb-recent-bell-btn .ag-sb-bell-badge {
+  position: absolute;
+  top: -3px;
+  right: -4px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3.5px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #FFFFFF;
+  background: var(--ag-st-unread, #2563EB);
+  box-shadow: 0 0 0 1.5px var(--sidebar, var(--background, #FFFFFF));
+  pointer-events: none;
+  z-index: 2;
+}
+
+button.ag-sb-recent-bell-btn .ag-sb-bell-badge[data-kind="pending"] {
+  background: var(--ag-st-pending, #EA580C);
+}
+
+#ag-sb-recent-list-wrap .ag-sb-row-act-btn.ag-sb-act-mark-read:hover,
+#ag-sb-recent-list-wrap .ag-sb-row-act-btn.ag-sb-act-mark-read:focus-visible {
+  color: var(--ag-st-unread, #2563EB);
+}
+
 /* 限额卡片常亮语义色：>25% 绿 / 11%~25% 橙黄 / <=10% 红（仅覆盖静息淡灰，保留 muted 灰与主题色变量） */
 #ag-sidebar-quota-wrap #ag-sidebar-quota-btn .ag-qb-ring-arc[data-level="ok"] {
   stroke: var(--ag-qb-ok);
