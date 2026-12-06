@@ -2030,7 +2030,8 @@
   const BRIDGE_ID = 'ag-sb-native-css-bridge';
   const BLOCKS = [
     ['/* __AG_PLUGIN_SIDEBAR_ENHANCE_START__ */', '/* __AG_PLUGIN_SIDEBAR_ENHANCE_END__ */'],
-    ['/* __AG_USER_STATUS_VISIBILITY_START__ */', '/* __AG_USER_STATUS_VISIBILITY_END__ */']
+    ['/* __AG_USER_STATUS_VISIBILITY_START__ */', '/* __AG_USER_STATUS_VISIBILITY_END__ */'],
+    ['/* __AG_USER_QUOTA_VIVID_START__ */', '/* __AG_USER_QUOTA_VIVID_END__ */']
   ];
 
   function syncBridge() {

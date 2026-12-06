@@ -1378,3 +1378,49 @@ html[data-ag-window-hidden="1"] .ag-sq-row-pill-dot::after {
   }
 }
 /* __AG_USER_STATUS_VISIBILITY_END__ */
+
+
+/* __AG_USER_QUOTA_VIVID_START__ */
+/* 限额卡片常亮语义色：>25% 绿 / 11%~25% 橙黄 / <=10% 红（仅覆盖静息淡灰，保留 muted 灰与主题色变量） */
+#ag-sidebar-quota-wrap #ag-sidebar-quota-btn .ag-qb-ring-arc[data-level="ok"] {
+  stroke: var(--ag-qb-ok);
+}
+
+#ag-sidebar-quota-wrap #ag-sidebar-quota-btn .ag-qb-ring-arc[data-level="warn"] {
+  stroke: var(--ag-qb-warn);
+}
+
+#ag-sidebar-quota-wrap #ag-sidebar-quota-btn .ag-qb-ring-arc[data-level="crit"] {
+  stroke: var(--ag-qb-crit);
+}
+
+#ag-sidebar-quota-wrap #ag-sidebar-quota-btn .ag-qb-fill[data-level="ok"] {
+  background: var(--ag-qb-ok);
+}
+
+#ag-sidebar-quota-wrap #ag-sidebar-quota-btn .ag-qb-fill[data-level="warn"] {
+  background: var(--ag-qb-warn);
+}
+
+#ag-sidebar-quota-wrap #ag-sidebar-quota-btn .ag-qb-fill[data-level="crit"] {
+  background: var(--ag-qb-crit);
+}
+
+#ag-sidebar-quota-wrap #ag-sidebar-quota-btn .ag-qb-pct[data-level="ok"],
+#ag-sidebar-quota-wrap #ag-sidebar-quota-btn .ag-qb-pct-text[data-level="ok"],
+#ag-sidebar-quota-wrap #ag-sidebar-quota-btn .ag-qb-compact-val[data-level="ok"] {
+  color: var(--ag-qb-text);
+}
+
+#ag-sidebar-quota-wrap #ag-sidebar-quota-btn .ag-qb-pct[data-level="warn"],
+#ag-sidebar-quota-wrap #ag-sidebar-quota-btn .ag-qb-pct-text[data-level="warn"],
+#ag-sidebar-quota-wrap #ag-sidebar-quota-btn .ag-qb-compact-val[data-level="warn"] {
+  color: var(--ag-qb-warn);
+}
+
+#ag-sidebar-quota-wrap #ag-sidebar-quota-btn .ag-qb-pct[data-level="crit"],
+#ag-sidebar-quota-wrap #ag-sidebar-quota-btn .ag-qb-pct-text[data-level="crit"],
+#ag-sidebar-quota-wrap #ag-sidebar-quota-btn .ag-qb-compact-val[data-level="crit"] {
+  color: var(--ag-qb-crit);
+}
+/* __AG_USER_QUOTA_VIVID_END__ */
