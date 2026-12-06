@@ -1,0 +1,65 @@
+diff --git a/src/customPreload.ts b/src/customPreload.ts
+index 2a61226..d7ebbf7 100644
+--- a/src/customPreload.ts
++++ b/src/customPreload.ts
+@@ -750,8 +750,8 @@ window.addEventListener('DOMContentLoaded', () => {
+         (node) =>
+           !node.closest('#agy-custom-models-section') &&
+           isSettingsContent(node.parentElement || node) &&
+-          (node.textContent?.trim() === 'Refresh' ||
+-            /refresh quota/i.test(`${node.getAttribute('aria-label') || ''} ${node.title || ''}`)),
++          (/^(Refresh|刷新)$/.test(node.textContent?.trim() || '') ||
++            /refresh quota|刷新配额/i.test(`${node.getAttribute('aria-label') || ''} ${node.title || ''}`)),
+       ) || null
+     );
+   }
+@@ -2330,7 +2330,7 @@ window.addEventListener('DOMContentLoaded', () => {
+     // A chat span saying "MCP" is not evidence that the settings page is open.
+     const settingsRoot = Array.from(
+       document.querySelectorAll<HTMLElement>(
+-        '[role="dialog"][aria-label="Settings"],.settings-modal-container,[data-testid="settings-view"],[data-testid="settings-panel"]',
++        '[role="dialog"][aria-label="Settings"],[role="dialog"][aria-label="系统设置"],.settings-modal-container,[data-testid="settings-view"],[data-testid="settings-panel"]',
+       ),
+     ).find(isSettingsContent);
+     const settingsRoute =
+@@ -2341,7 +2341,9 @@ window.addEventListener('DOMContentLoaded', () => {
+     const heading = headings.find(
+       (node) =>
+         node.children.length === 0 &&
+-        /^(Models\s*(?:&|and)\s*Usage|Model Settings|MCP Servers|MCP)$/i.test(node.textContent?.trim() || '') &&
++        /^(Models\s*(?:&|and)\s*Usage|Model Settings|MCP Servers|MCP|模型与用量|模型配置|模型设置|MCP\s*服务器)$/i.test(
++          node.textContent?.trim() || '',
++        ) &&
+         isSettingsContent(node),
+     );
+     if (heading) {
+@@ -2438,7 +2440,10 @@ window.addEventListener('DOMContentLoaded', () => {
+       if (trigger?.closest('[role="menuitem"], [role="menuitemradio"]')) return false;
+       const leaves = Array.from(candidate.querySelectorAll<HTMLElement>('*')).filter((node) => !node.children.length);
+       const labels = leaves.map((node) => node.textContent?.trim() || '').filter(Boolean);
+-      return labels.slice(0, 2).includes('Model') && labels.some((label) => /^View\s+Usage$/i.test(label));
++      return (
++        labels.slice(0, 2).some((label) => /^(Model|模型)$/.test(label)) &&
++        labels.some((label) => /^(View\s+Usage|查看用量)$/i.test(label))
++      );
+     });
+     if (!menu) return;
+     installStyles();
+@@ -2450,13 +2455,15 @@ window.addEventListener('DOMContentLoaded', () => {
+     const empty = element('div', 'agy-model-no-results', 'No matching models');
+     empty.hidden = true;
+     box.append(input);
+-    const header = Array.from(menu.querySelectorAll<HTMLElement>('*')).find((node) => !node.children.length && node.textContent?.trim() === 'Model');
++    const header = Array.from(menu.querySelectorAll<HTMLElement>('*')).find(
++      (node) => !node.children.length && /^(Model|模型)$/.test(node.textContent?.trim() || ''),
++    );
+     (header || menu).insertAdjacentElement(header ? 'afterend' : 'afterbegin', box);
+     box.after(empty);
+     const displays = new Map<HTMLElement, { value: string; priority: string }>();
+     const items = () => Array.from(menu.querySelectorAll<HTMLElement>('[role="menuitem"], [role="menuitemradio"], [role="option"], button'))
+       .filter((node) => !node.parentElement?.closest('[role="menuitem"], [role="menuitemradio"], [role="option"]') &&
+-        !node.closest('.agy-model-search-box') && !/^View\s+Usage/i.test(node.textContent?.trim() || ''));
++        !node.closest('.agy-model-search-box') && !/^(View\s+Usage|查看用量)/i.test(node.textContent?.trim() || ''));
+     const restore = (node: HTMLElement) => {
+       const old = displays.get(node);
+       if (!old) return;

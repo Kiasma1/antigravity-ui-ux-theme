@@ -1,0 +1,28 @@
+{
+  "name": "agy-bookmarks",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "In-conversation message bookmarks and jump-to-message navigation plugin for Google Antigravity 2.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/LNPANDY/agy-bookmarks.git"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "install:plugin": "node scripts/install.mjs",
+    "uninstall:plugin": "node scripts/uninstall.mjs"
+  },
+  "keywords": [
+    "antigravity",
+    "google-antigravity",
+    "agy",
+    "plugin",
+    "bookmarks",
+    "navigation"
+  ]
+}
