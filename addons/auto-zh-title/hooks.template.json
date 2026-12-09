@@ -1,0 +1,12 @@
+{
+  "auto-zh-title": {
+    "enabled": true,
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python ~/.gemini/antigravity/scripts/title_zh_tool.py --hook-stop",
+        "timeout": 10
+      }
+    ]
+  }
+}

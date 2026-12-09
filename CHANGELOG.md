@@ -4,6 +4,15 @@
 
 ---
 
+## [v7.0.1] - 2026-12-09
+
+### Added
+- **自动起中文标题插件包（`addons/auto-zh-title/`）**：收录跨平台脱敏版 `title_zh_tool.py`（改用 `Path.home()` + `ANTIGRAVITY_DATA_DIR` 覆盖，移除本机硬编码路径与单条测试 ID，兼容 Windows/POSIX 进程检测）、`hooks.template.json` 与说明文档；支持非阻塞 `Stop` Hook、`DEEPSEEK_API_KEY` / `deep_translator` 双引擎降级及启动前 `--sync-pending` 三库无损同步与备份回滚。
+- **全局规则模板（`rules/GEMINI.md` & `rules/AGENTS.md`）**：收录脱敏版全局 `GEMINI.md`（去除个人本地业务指针，保留检索优先级、简体中文语言与标题规范、Windows 隔离桌面红线、12 条协作工作规范）与全局 `AGENTS.md`（去除个人绝对路径，保留极简工程原则、`i-have-adhd` 与 `ponytail` 常驻配置）。
+- **安装脚本增强（`install.mjs`）**：新增 `--with-auto-zh-title`、`--with-global-rules` 与 `--all` 可选开关，自动检测本机 Python 路径并先备份 `.bak` 再写入。
+
+---
+
 ## [v7.0.0] - 2026-12-09
 
 > **架构里程碑**：全面切换为**零主题原生 Sidecar 伴生架构**（基于 [WhiteBr1ck/agy-powertools](https://github.com/WhiteBr1ck/agy-powertools) + 自研 `agy-powertools-mods-sidebar-companion v1.4.0`），100% 保留 Antigravity 原生外观与 `app.asar`；旧版 `v6.3.4` 主题补丁已打标签 [`v6.3.4-legacy`](https://github.com/Kiasma1/antigravity-ui-ux-theme/tree/v6.3.4-legacy) 完整留底。

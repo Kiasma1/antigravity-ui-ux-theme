@@ -18,6 +18,8 @@
 | **方案 A「信号灯塔」三态视觉** | 进行中：翡翠青四点顺时针追逐 + 柔光扫描；待处理：暖橙 3px 左侧竖条 + 雷达波 + 加粗标题；未读：静态钴蓝大圆点 + 柔光晕（无常驻动画，窗口隐藏自动暂停零 GPU 开销） | 零主题覆盖状态 CSS（明/暗双主题适配） |
 | **侧栏铃铛「未读收件箱」** | 侧栏标题一键切换收件箱视图：`进行中 → 全库未读置顶（手动标未读优先）→ 近 15 条已读`，悬停一键 `✓` 标为已读，清爽无角标计数器 | 基于 `wysxxx/antigravity-sidebar-enhance` 改造 |
 | **支线提问三处零轮询联动** | 右侧支线标签页、右上角侧栏开关徽点、左侧父对话行「支线」胶囊三处实时同步 `进行中 / 待处理 / 未读` 状态 | 事件驱动订阅 `TrajectoriesContext` + `sidePanelV2` |
+| **自动起中文标题（Stop Hook）** | 每轮对话结束 `<50ms` 非阻塞触发后台读取完整多轮上下文，优先用 `DEEPSEEK_API_KEY`（无密钥降级 `deep_translator`）生成 8–22 字简体中文标题，原子写入 `annotations/*.pbtxt` 并支持启动前三库无损同步与回滚 | `addons/auto-zh-title/title_zh_tool.py` + `hooks.json` |
+| **全局规则模板（GEMINI & AGENTS）** | 收录脱敏版全局 `GEMINI.md`（CodeGraph / codebase-memory-mcp 检索优先级、全中文标题与输出、Windows 隔离桌面防误启 GUI 红线、12 条协作规范）与全局 `AGENTS.md`（工程极简原则、ADHD 行动导向输出、`ponytail` 默认启用） | `rules/GEMINI.md` + `rules/AGENTS.md` |
 
 ---
 
@@ -65,6 +67,14 @@ antigravity-ui-ux-theme/
 ├── install.mjs                                        # 跨平台一键安装 / 同步 / 卸载脚本
 ├── presets/
 │   └── agy-powertools-settings.json                   # 脱敏 Agy Powertools 零主题推荐预设
+├── addons/
+│   └── auto-zh-title/                                 # 自动起中文标题 Stop Hook 工具（Python 跨平台脱敏版）
+│       ├── title_zh_tool.py                           # 全对话上下文中文标题生成 + 三处存储无损 Protobuf 同步 + 备份回滚
+│       ├── hooks.template.json                        # ~/.gemini/config/hooks.json 配置模板
+│       └── README.md                                  # 环境变量、降级策略与 CLI 用法说明
+├── rules/
+│   ├── GEMINI.md                                      # 脱敏全局 ~/.gemini/GEMINI.md（语言偏好、隔离桌面红线、12 条协作规范）
+│   └── AGENTS.md                                      # 脱敏全局 ~/AGENTS.md（工程极简原则、i-have-adhd、ponytail 常驻配置）
 ├── plugins/
 │   └── agy-powertools-mods-sidebar-companion/         # 自研原生 Sidecar 伴生插件 (v1.4.0)
 │       ├── plugin.json
@@ -108,9 +118,12 @@ node install.mjs
 | 命令 | 作用 |
 | :--- | :--- |
 | `node install.mjs` | 安装/覆盖更新伴生插件、启用插件并应用 `presets/agy-powertools-settings.json` |
+| `node install.mjs --with-auto-zh-title` | 额外安装 `title_zh_tool.py` 并自动在 `~/.gemini/config/hooks.json` 注册 `auto-zh-title` Stop 钩子 |
+| `node install.mjs --with-global-rules` | 额外安装脱敏版 `rules/GEMINI.md`（至 `~/.gemini/GEMINI.md`）与 `rules/AGENTS.md`（至 `~/AGENTS.md`，原有文件自动备份 `.bak`） |
+| `node install.mjs --all` | 一次安装伴生插件 + 零主题预设 + 自动中文标题钩子 + 全局规则模板 |
 | `node install.mjs --no-powertools-preset` | 仅安装伴生插件，保留你现有的 Agy Powertools 设置不变 |
 | `node install.mjs --sync-i18n` | 安装后顺带从 `Antigravity-Chinese-Localization` 拉取最新词库并重建 `community-zh-i18n.js` |
-| `node install.mjs --uninstall` | 卸载伴生插件并从 `~/.gemini/config/config.json` 移除启用项 |
+| `node install.mjs --uninstall` | 卸载伴生插件并从 `~/.gemini/config/config.json` 移除启用项（加 `--with-auto-zh-title` 可一并移除钩子） |
 
 > 安装完成后重启一次 Antigravity 即可加载 Sidecar；后续直接修改 `lib/client-bundle.js` 会在 **2 秒内自动热重载** 到当前窗口，无需重启。
 
@@ -124,7 +137,8 @@ node ~/.gemini/config/plugins/agy-powertools-mods-sidebar-companion/scripts/sync
 
 ## 隐私与安全声明
 
-- `presets/agy-powertools-settings.json` 已彻底脱敏，不含任何个人 API Provider ID、代理地址、WebDAV 凭据、SSH 主机名或账号信息。
+- `presets/agy-powertools-settings.json`、`addons/auto-zh-title/title_zh_tool.py` 与 `rules/GEMINI.md` / `rules/AGENTS.md` 均已彻底脱敏，不含任何个人 API Key、Provider ID、本机用户名路径、个人业务工作区指针、代理地址、WebDAV 凭据或账号信息。
+- `auto-zh-title` 仅从用户环境变量读取 `DEEPSEEK_API_KEY`（未配置时自动降级 `deep_translator`），不硬编码密钥。
 - 本插件仅通过本地回环（`127.0.0.1`）连接 Antigravity 原生 CDP 端口，且只以只读方式读取本地会话 SQLite 状态与 Redux 缓存，不向任何第三方服务器上传数据。
 - 所有预览图均使用脱敏示例数据渲染，不包含真实会话记录。
 
