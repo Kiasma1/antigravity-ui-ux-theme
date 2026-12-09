@@ -380,6 +380,7 @@
     for (const id of conversationIds || []) {
       if (!id || seen.has(id)) continue;
       seen.add(id);
+      if (summaries[id]?.annotations?.pinned) continue;
       const item = classifyConversation(id, summaries[id], state, activeCascadeId, hasFocus);
       if (!item) continue;
       const b = buckets[item.kind];
