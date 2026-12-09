@@ -1,0 +1,27 @@
+{
+  "command": "node",
+  "args": [
+    "main.mjs"
+  ],
+  "env": {
+    "NODE_USE_ENV_PROXY": "0",
+    "AGY_SIDEBAR_COMPANION_VERSION": "1.4.0"
+  },
+  "restart_policy": "always",
+  "display_name": "Sidebar Companion",
+  "description": "Zero-theme UX companion: Community ZH i18n, Plan A telemetry, Side Question sync, Bell inbox, Quota + Default Model picker, and live SQLite Ponytail/ADHD pills.",
+  "has_web_ui": true,
+  "agent_permissions": {
+    "allows_user_interactions": false
+  },
+  "ui_config": {
+    "display_name": "Sidebar Companion",
+    "views": [
+      {
+        "path": "/",
+        "entrypoint": "SIDECAR_UI_ENTRYPOINT_AUX_PANE",
+        "title": "Sidebar Companion"
+      }
+    ]
+  }
+}

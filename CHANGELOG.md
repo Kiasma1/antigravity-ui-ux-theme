@@ -4,6 +4,22 @@
 
 ---
 
+## [v7.0.0] - 2026-12-09
+
+> **架构里程碑**：全面切换为**零主题原生 Sidecar 伴生架构**（基于 [WhiteBr1ck/agy-powertools](https://github.com/WhiteBr1ck/agy-powertools) + 自研 `agy-powertools-mods-sidebar-companion v1.4.0`），100% 保留 Antigravity 原生外观与 `app.asar`；旧版 `v6.3.4` 主题补丁已打标签 [`v6.3.4-legacy`](https://github.com/Kiasma1/antigravity-ui-ux-theme/tree/v6.3.4-legacy) 完整留底。
+
+### Added & Changed
+- **全新原生 Sidecar 伴生插件（`plugins/agy-powertools-mods-sidebar-companion/` `v1.4.0`）**：
+  - **运行时社区完整汉化**：内置 [antigravity-cn-community/Antigravity-Chinese-Localization](https://github.com/antigravity-cn-community/Antigravity-Chinese-Localization) `v2.39.0`（`6,424` 词条 + `118` 核心词）运行时注入与 `scripts/sync-community-i18n.mjs` 一键同步 CLI，配合 Powertools `localizeHostUi: false` + `language: "zh-CN"` 实现宿主完整汉化与 Powertools 面板独立中文零冲突；
+  - **当前模型双环配额卡 + 悬停「新会话默认模型」分组选择器（`lib/quota-widget.js`）**：按 `better-ui` 规范精修三层投影、同心圆角（`14px = 6px + 8px`）、`64px` 对齐进度列与三档语义色（`>25%` 翠绿 / `11–25%` 琥珀 / `≤10%` 绯红 / 周满禁用 `--`）；悬停弹窗将原其他模型池位置替换为按 6 个模型家族分组（20 项）的「新会话默认模型」下拉框，经原生 `modelSelection/modelPicked` 持久落盘 `antigravity_state.pbtxt` 且不影响当前已开会话，并带焦点锁定防悬停误关；
+  - **实时 SQLite `Ponytail` / `ADHD` 模式胶囊**：`lib/session-modes.mjs` 兼容 Antigravity Sidecar 自定义 ESM Loader（`process.getBuiltinModule('node:sqlite')`），光学非对称内边距对齐配额卡右边线；`ADHD` 胶囊支持已有草稿末尾追加与 `stop adhd mode ↔ /i-have-adhd` 原地双向替换（`StaticRange` 尾部选区，保留多段草稿与 `/ponytail` 指令）；
+  - **保留全部零主题 UX 精华**：方案 A「信号灯塔」三态视觉（窗口隐藏自动暂停）、右侧「支线提问」三处零轮询联动、基于 [wysxxx/antigravity-sidebar-enhance](https://github.com/wysxxx/antigravity-sidebar-enhance) 改造的铃铛未读收件箱（全库未读置顶、手动未读优先、悬停一键 `✓`、无角标）；
+  - **热重载可靠性修复（`sidecars/companion/main.mjs`）**：改为按 target 记录 `bundleMtime` / `i18nMtime`，仅在 `Runtime.evaluate` 成功后推进时间戳，修复窗口挂起超时导致漏载的问题。
+- **脱敏 Powertools 零主题预设与精简安装脚本**：新增 `presets/agy-powertools-settings.json` 与全新 `install.mjs`（支持 `--dry-run` / `--no-powertools-preset` / `--sync-i18n` / `--uninstall`）。
+- **文档与视觉资源重构**：重写 `README.md`，新增 2 张 2x 无隐私高清预览图（保留 3 张有效旧图，移除 3 张过时主题图），补齐全部上游与配套生态 GitHub 链接。
+
+---
+
 ## [v6.3.1] - 2026-12-04
 
 > **适用版本**：Antigravity **`2.38.0+`** / `2.37.0+` / `2.36.0+` / `2.35.x` / `2.34.0+` 及 Insiders `1.0.20261101+`（`minInsidersBuild: 20261101000000`，macOS × Windows 11 × Linux）

@@ -1,229 +1,133 @@
-<div align="center">
+# Antigravity Zero-Theme UX Companion (`v7.0.0`)
 
-# Antigravity UI / UX Theme Suite
+> **100% 保留 Antigravity 原生外观与 `app.asar`** · 基于 **[WhiteBr1ck/agy-powertools](https://github.com/WhiteBr1ck/agy-powertools)** + 自研原生 Sidecar 伴生插件 **`agy-powertools-mods-sidebar-companion` (`v1.4.0`)** + 社区完整运行时汉化。
 
-**面向 Google Antigravity 桌面端的全套 UI / UX 整合配置：方案 A「信号灯塔」三态动效 · 支线提问三处联动 · 铃铛未读置顶与一键已读 · 常亮三档限额预警 · Ponytail / ADHD 模式胶囊 · 对话书签 · Add Model 中文兼容补丁**
+![配额双环卡片、新会话默认模型选择器与模式胶囊预览](assets/preview-v7-hero-quota-default.png)
 
-[![Antigravity](https://img.shields.io/badge/Antigravity-2.34%2B%20%2F%202.38%2B-0D9488?style=flat-square)](#快速安装)
-[![Base Core](https://img.shields.io/badge/Core-Chuanban%20v6.3.4-2563EB?style=flat-square)](#上游来源fork-关系与开源协议总表)
-[![Node.js](https://img.shields.io/badge/Node.js-22%2B-339933?style=flat-square)](#快速安装)
-[![License: MIT](https://img.shields.io/badge/License-MIT-EA580C?style=flat-square)](./LICENSE)
-
-*主主题与侧边栏套件纯运行时轻量注入（零 `.asar` 修改 · 不破系统签名） · 可选 `addons/` 独立隔离*
-
-<br />
-
-<img src="./assets/preview-hero-dual-mode.png" alt="Antigravity UI/UX Theme Suite 浅色与深色双模全景预览" width="100%" />
-
-</div>
+> 如需旧版主题美化补丁（Morandi / Onyx / Claude Warm 主题架构），已完整归档至 Git Tag [`v6.3.4-legacy`](https://github.com/Kiasma1/antigravity-ui-ux-theme/tree/v6.3.4-legacy)。
 
 ---
 
-## 上游来源、Fork 关系与开源协议总表
+## 核心特性一览
 
-本仓库是一个**二次整合与深度增强的 UI/UX 配置套件**，所有上游项目均保留完整出处、原作者署名与原始开源协议边界，绝不混淆「零 ASAR 运行时主题」与「可选 ASAR 扩展补丁」：
-
-| 模块 / 目录 | 上游 GitHub 仓库 | 原作者 | 上游协议 | 集成方式 | 本仓库二次改动与增强 |
-| :--- | :--- | :--- | :---: | :--- | :--- |
-| **主题注入内核 & 8 套原生主题 & Token 统计**<br/>`core/` · `install.mjs` · `plugins/chuanban-*` | [Anarcadia/chuanban-antigravity-theme-patch](https://github.com/Anarcadia/chuanban-antigravity-theme-patch) (`v6.3.4`) | `@Anarcadia` | MIT | 基于上游同步二开 | ① 修复 Windows 下右键本地中文 HTML「在浏览器中打开」静默失效与后台 Chrome 不前置（`127.0.0.1` 随机 Token 静态预览 + 前台 `openExternal`）；② 集成只读 SQLite `session-modes` 解析与 `__agRequestSessionModes` CDP 绑定，实时驱动 `Ponytail` / `ADHD` 模式胶囊；③ 同步重算 `core/manifest.json` SHA-256 |
-| **侧边栏铃铛视图 & 折叠项目角标**<br/>`user/custom.js` · `user/custom.css` | [wysxxx/antigravity-sidebar-enhance](https://github.com/wysxxx/antigravity-sidebar-enhance) | `@wysxxx` | MIT | 深度二开内嵌 `user/` | 重构铃铛筛选：新增全库捞取不截断的独立「未读」置顶分组（手动标未读优先 + 含已置顶未读 + 普通已读独立留 15 条）、未读行悬停一键「标为已读 ✓」、以及 `preset="native"` 样式桥接器 `#ag-sb-native-css-bridge` |
-| **侧边栏 Fiber / Redux 状态思路** | [fxzer/agy-kit](https://github.com/fxzer/agy-kit) | `@fxzer` | MIT | 架构参考 | 沿用其 Fiber/Redux 聚合模型并扩展出「信号灯塔」三态视觉与支线三处事件订阅 |
-| **左下角限额卡片样式基础** | [ghang/ghang-antigravity-local-ui](https://github.com/ghang/ghang-antigravity-local-ui) | `@ghang` | MIT | 已合入上游 `v6.3.4` + `user/` 覆盖 | 新增 `__AG_USER_QUOTA_VIVID__` 围栏，解除上游静息淡灰遮罩，让圆环/进度条/数字在未悬停时常亮绿 / 橙黄 / 红三档语义预警色 |
-| **对话内消息书签 & 跨会话定位**<br/>`plugins/agy-bookmarks/` | [LNPANDY/agy-bookmarks](https://github.com/LNPANDY/agy-bookmarks) (`v0.2.0`) | `@LNPANDY` | MIT | 原样打包附带（可选启用） | 保留上游 MIT 源码与独立安装脚本，支持对话内收藏单条消息、备注、色标与跨会话跳转 |
-| **自定义模型 / Add Model 中文汉化兼容**<br/>`addons/antigravity-add-model-zh/` | [vahapogut/antigravity-add-model](https://github.com/vahapogut/antigravity-add-model) | `@vahapogut` | Apache-2.0 | 仅存标准 `.patch` + 自动化脚本（可选，**修改 `app.asar`**） | 21 行 `zh-i18n-compat.patch` 补齐中文汉化后的 4 处 DOM 挂载锚点（`系统设置` / `模型与用量·模型配置` / `刷新配额` / `模型·查看用量`），让设置页 `Custom Models / Add model` 与下拉搜索框在中文界面正常显示 |
-| **会话模式胶囊 `Ponytail` / `ADHD`**<br/>`core/daemon.mjs` · `user/custom.js` · `user/custom.css` | [Kiasma1/antigravity-codex-theme](https://github.com/Kiasma1/antigravity-codex-theme)（适配 [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail) · [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd)） | `@Kiasma1` | MIT | 从本人旧 Fork 迁入并适配 `v6.3.4` | 常驻左下角「系统设置」行右侧：后台通过 `withReadOnlyDb` 只读解析当前会话 SQLite `<user_rules>`、历史指令与插件开关，绿/灰胶囊精准显示 `Ponytail`（含 `·U` / `·L` 等级）与 `ADHD` 实时状态；点击可循环填入切换指令且保护未发草稿，经 `#ag-sb-native-css-bridge` 兼容 `preset="native"` |
-| **本仓库原创增强**<br/>`user/custom.css` · `user/custom.js` | [Kiasma1/antigravity-ui-ux-theme](https://github.com/Kiasma1/antigravity-ui-ux-theme) | `@Kiasma1` | MIT | 原创围栏模块 | ① 方案 A「信号灯塔」三层 Token 与动静分层视觉；② 右侧「支线提问（Side Question）」三处零轮询事件联动；③ 限额常亮语义色；④ 铃铛未读置顶重构；⑤ `Ponytail` / `ADHD` 会话模式胶囊 |
+| 模块 | 能力亮点 | 实现方式 |
+| :--- | :--- | :--- |
+| **社区完整运行时汉化** | 注入 `6,424` 条词典 + `118` 核心前缀词组，动态翻译宿主界面；Powertools 关闭宿主汉化（`localizeHostUi: false`）仅保留自有面板中文，支持 `1` 条命令同步上游最新词库 | Sidecar CDP 运行时注入（零改 `app.asar`） |
+| **配额双环 + 默认模型选择器** | 左下角「设置」上方展示当前模型池的「周限额 + 5h 限额」双环（`>25%` 翠绿 / `11–25%` 琥珀 / `≤10%` 绯红 / 周满自动置灰 `--`）；悬停弹出「模型额度与默认」面板，按 **6 个模型家族（20 项）** 分组一键切换新会话默认模型，原生落盘 `antigravity_state.pbtxt` 且不影响当前会话 | Redux `modelQuotaApi` + `modelSelection/modelPicked` + `better-ui` 同心圆角精修 |
+| **实时 SQLite 模式胶囊** | 左下角与「设置」同行光学对齐展示 `Ponytail`（含 `·U` / `·L` 档位）与 `ADHD` 胶囊；点击 `Ponytail` 循环填入档位，`ADHD` 支持**已有草稿末尾追加**与 `stop adhd mode ↔ /i-have-adhd` **原地双向切换**（不覆盖前置草稿与多段落） | `node:sqlite` 只读会话库 + `StaticRange` 尾部替换 |
+| **方案 A「信号灯塔」三态视觉** | 进行中：翡翠青四点顺时针追逐 + 柔光扫描；待处理：暖橙 3px 左侧竖条 + 雷达波 + 加粗标题；未读：静态钴蓝大圆点 + 柔光晕（无常驻动画，窗口隐藏自动暂停零 GPU 开销） | 零主题覆盖状态 CSS（明/暗双主题适配） |
+| **侧栏铃铛「未读收件箱」** | 侧栏标题一键切换收件箱视图：`进行中 → 全库未读置顶（手动标未读优先）→ 近 15 条已读`，悬停一键 `✓` 标为已读，清爽无角标计数器 | 基于 `wysxxx/antigravity-sidebar-enhance` 改造 |
+| **支线提问三处零轮询联动** | 右侧支线标签页、右上角侧栏开关徽点、左侧父对话行「支线」胶囊三处实时同步 `进行中 / 待处理 / 未读` 状态 | 事件驱动订阅 `TrajectoriesContext` + `sidePanelV2` |
 
 ---
 
-## 解决了哪些核心痛点？
+## 视觉预览
 
-1. **进行中太暗淡、提问与未读混色**：原版 4 点图标仅 `4px` 淡灰，等待你拍板的「提问态」和「普通未读」共用浅蓝，多会话并行时极易漏看卡住的任务。
-2. **右侧支线提问完全无提示**：原生 `sideQuestionView` 标签硬编码静态图标，一旦切标签或收起右侧栏，不知道后台支线在算还是已答完。
-3. **铃铛视图挤掉手动标记的「稍后阅读」**：原版铃铛只截最近 15 条，几天前专门标未读提醒自己以后看的重要会话会被新对话挤出列表，且消未读必须点进会话或展开二级菜单。
-4. **限额卡片 100% 却是淡灰**：上游默认把未悬停时的满额圆环/进度条做成淡灰，容易误以为额度耗尽或未加载。
-5. **中文汉化下 `antigravity-add-model` 消失 & Windows 浏览器打开不前置**：汉化后上游英文 DOM 正则失配导致设置页看不到 `Add model`；Windows 下右键本地中文 HTML「在浏览器中打开」因 `url.dll` ANSI 解码与后台前台锁导致失效或不置顶。
+### 1. 零主题原生三层架构与社区完整汉化
 
----
+![v7 零主题架构与社区汉化概览](assets/preview-v7-stack-i18n.png)
 
-## 一、方案 A「信号灯塔（Precision Telemetry）」三态视觉体系
+### 2. 方案 A「信号灯塔（Precision Telemetry）」三态高可见度对比
 
-基于 **OOUX 状态优先级（`pending > running > unread > idle`）**、**三层 Design Tokens（Primitive → Semantic → Component）** 与 **WCAG 3:1 / 4.5:1 对比度规范**，严格区分动静层级——绝不让所有状态同时闪烁抢焦点：
+![方案 A 信号灯塔三态对比](assets/preview-before-after-plan-a.png)
 
-<img src="./assets/preview-before-after-plan-a.png" alt="优化前原生弱灰点 vs 优化后方案 A 信号灯塔对比" width="100%" />
+### 3. 侧栏铃铛「未读收件箱」（全库未读置顶 · 手动未读优先 · 悬停一键 ✓ · 无角标）
 
-| 会话状态 | 浅色 / 深色语义色 | 图标与行级动效设计 | 设计意图 |
-| :--- | :--- | :--- | :--- |
-| **提问的 / 待处理** (`pending`) | `#EA580C` / `#FB923C`<br/>（高对比警示橙红） | **全栏唯一暖橙微底** + `3px` 左侧竖条 + 图标每 `3s` 轻颤 + `6.5px` 圆点 `1.6s` 雷达波 + 标题 `600` 加粗 | 最高优先级阻断态，余光 0.3 秒拉回焦点 |
-| **进行中** (`running`) | `#0D9488` / `#2DD4BF`<br/>（高辨识翡翠青） | `5px` 四点阵列 `0.95s` 顺时针追逐缩放脉冲 + 柔光晕 + 行内轻扫光（无硬边条、无实底色） | 明确传达“正在计算”，不压过橙红待处理态 |
-| **未阅读** (`unread`) | `#2563EB` / `#60A5FA`<br/>（饱和钴蓝） | **零循环动画**；`8.5px` 实心钴蓝圆点 + 静态 `15px` 柔光环 + 标题 `600` 加粗 | 已跑完静候查阅，安静清晰、零多余动画噪音 |
-| **省电与无障碍** | 全量消费 CSS 变量 | 窗口隐藏（`data-ag-window-hidden="1"`）自动暂停全部动画；完整兼容 `prefers-reduced-motion: reduce` | 零后台空转，符合系统无障碍偏好 |
+![侧栏铃铛未读收件箱预览](assets/preview-bell-unread-inbox.png)
+
+### 4. 右侧「支线提问（Side Question）」三处零轮询联动
+
+![支线提问三处联动预览](assets/preview-side-question-3surface.png)
 
 ---
 
-## 二、铃铛视图升级：全库未读置顶与一键已读
+## 上游项目与配套生态（致谢）
 
-面向把「标为未读」当成**稍后阅读 / 待办清单**的重度多会话工作流，重构了侧边栏铃铛列表筛选与消未读交互（保持铃铛图标本身极简无角标干扰）：
+本仓库仅打包自研伴生插件与脱敏推荐预设，不搬运第三方插件源码。以下列出全部上游依赖与本机实测推荐搭配的开源仓库：
 
-<img src="./assets/preview-bell-unread-inbox.png" alt="铃铛视图升级：全库未读置顶与悬停一键标为已读对比" width="100%" />
-
-- **独立「未读」置顶分组**：按 **`进行中` → `未读` → `今天 / 昨天 / 更早`** 排列；`进行中` 与 `未读` 从全库所有会话中捞取且**永不截断**，下方普通已读会话独立保留最近 `15` 条。
-- **手动未读优先 + 完整清单**：合并你手动右键「标为未读」的旧会话与 AI 新回复自然未读，**手动标未读排在最前**，即使该会话同时已在顶部「已置顶」区也会保留在「未读」分组里，确保折叠置顶区也不漏看。
-- **未读行悬停一键「标为已读 ✓」**：悬停在未读行上时，操作栏最左侧新增 `✓` 按钮，不用点开会话或展开 `⋮` 即可一键消掉待读。
+| 项目 | 上游 GitHub 链接 | 角色 / 说明 |
+| :--- | :--- | :--- |
+| **Agy Powertools** | https://github.com/WhiteBr1ck/agy-powertools | 核心增强底座（推荐配合本仓 `presets/agy-powertools-settings.json` 零主题预设：`customCssEnabled: false`、`localizeHostUi: false`） |
+| **Antigravity 中文汉化** | https://github.com/antigravity-cn-community/Antigravity-Chinese-Localization | 运行时社区完整汉化词典上游（当前内置 `v2.39.0 @ 57753a1`，共 `6,424` 词条 + `118` 核心词） |
+| **Antigravity Sidebar Enhance** | https://github.com/wysxxx/antigravity-sidebar-enhance | 侧栏铃铛视图与折叠项目文件夹状态角标上游基础（MIT） |
+| **Ponytail** | https://github.com/DietrichGebert/ponytail | 极简高级工程师规则插件（与左下角 `Ponytail·U/L` 胶囊实时 SQLite 联动） |
+| **i-have-adhd** | https://github.com/ayghri/i-have-adhd | ADHD 行动导向输出规则插件（与左下角 `ADHD` 胶囊实时联动，支持末尾追加与双向切换） |
+| **Agy Bookmarks** | https://github.com/LNPANDY/agy-bookmarks | 推荐配套：会话内消息书签、颜色标签与跨会话检索 |
+| **Split Workbench** | https://github.com/RZRZ-Q/antigravity-split-workbench | 推荐配套：右侧自动分屏文件、网页预览与工作台 |
+| **本仓旧版主题归档** | https://github.com/Kiasma1/antigravity-ui-ux-theme/tree/v6.3.4-legacy | 历史 `v6.3.4` 主题补丁归档（基于 `chuanban-antigravity-theme-patch`） |
 
 ---
 
-## 三、右侧「支线提问（Side Question）」三处实时联动
+## 仓库目录结构
 
-直接订阅 Antigravity 顶层 `TrajectoriesContext` 原生事件（`subscribe` / `provider.onDidChange`）并联动 Redux `sidePanelV2` 切片，实现**零轮询、事件驱动、零侵入点击逻辑**的三处同步提示：
-
-<img src="./assets/preview-side-question-3surface.png" alt="右侧支线提问三处联动与悬停避让特写" width="100%" />
-
-- **① 右侧支线标签页（`.agy-aux-tab`）**：运行时自动隐藏静态 `chat_add_on` 图标，切换为 `4.5px` 翡翠青四点追逐 + 标签轻扫光；待确认染暖橙底 + 雷达波；后台答完亮静态钴蓝圆点 + 标题加粗。
-- **② 右上角面板开关（`[data-testid="toggle-aux-sidebar"]`）**：右侧栏收起，或展开但停留在文件 / Diff / 终端等非支线标签时，按钮右上角亮起最高优先级状态点，悬停展示支线标题与状态摘要。
-- **③ 左侧父对话行「支线」微型胶囊（`.ag-sq-row-pill`）**：在铃铛视图与原生列表行右侧独立占位，**不侵占主对话状态槽**；悬停、展开菜单或重命名时平滑淡出，100% 不遮挡操作按钮。
-
-```mermaid
-flowchart LR
-    A["Redux sidePanelV2 + startingConversations"] --> B["按需租约管理器 (TrajectoriesContext)"]
-    B -->|"仅保活当前对话支线 + 后台运行中支线"| C{"三态判定"}
-    C -->|"step.status === 9 (WAITING)"| D["pending 橙红"]
-    C -->|"status∈{2,3,4} / fullyIdle=false"| E["running 翡翠青"]
-    C -->|"活跃态→IDLE 且非当前聚焦支线"| F["unread 钴蓝 (自动 release 租约)"]
-    F -->|"切回该支线标签且窗口聚焦"| G["自动清除未读"]
+```text
+antigravity-ui-ux-theme/
+├── install.mjs                                        # 跨平台一键安装 / 同步 / 卸载脚本
+├── presets/
+│   └── agy-powertools-settings.json                   # 脱敏 Agy Powertools 零主题推荐预设
+├── plugins/
+│   └── agy-powertools-mods-sidebar-companion/         # 自研原生 Sidecar 伴生插件 (v1.4.0)
+│       ├── plugin.json
+│       ├── sidecars/companion/                        # CDP Sidecar 守护进程（支持 2s 文件热重载与失败重试）
+│       ├── lib/
+│       │   ├── client-bundle.js                       # 运行时主包（灯塔 + 支线 + 铃铛 + 胶囊 + 配额与默认模型）
+│       │   ├── quota-widget.js                        # 独立可维护配额与默认模型模块源码
+│       │   ├── session-modes.mjs                      # 只读 SQLite Ponytail / ADHD 状态读取器
+│       │   ├── community-zh-i18n.js                   # 内置社区完整中文运行时词库
+│       │   └── community-zh-i18n.meta.json            # 上游版本与 commit 溯源记录
+│       └── scripts/
+│           └── sync-community-i18n.mjs                # 1 命令拉取最新社区汉化词库 CLI
+└── assets/                                            # 5 张 2x 高清无隐私预览图
 ```
-
----
-
-## 四、侧边栏限额卡片：常亮三档语义预警色
-
-解除上游静息态淡灰遮罩，让左下角限额圆环、进度条与紧凑双环在**未悬停时**也直接展示语义色，额度下降时自动切换预警色，自动跟随浅色 / 深色与全部 8 套主题配色变量：
-
-<img src="./assets/preview-quota-vivid-states.png" alt="侧边栏限额卡片优化前静息淡灰 vs 优化后绿橙红三档常亮语义色对比" width="100%" />
-
-| 剩余额度 | 状态（`data-level`） | 浅色原版语义色（圆环 / 进度条 / 数字） | 说明 |
-| :--- | :---: | :--- | :--- |
-| **`> 25%`** | `ok` | 绿色 `--ag-qb-ok`（`#1A7F37`） / 深色正文 | 额度充足，满环一眼区分于未加载态 |
-| **`11% – 25%`** | `warn` | 琥珀橙黄 `--ag-qb-warn`（`#9A6700`） / 同色数字 | 额度偏低，无需悬停即可提前感知 |
-| **`≤ 10%`** | `crit` | 警示红 `--ag-qb-crit`（`#CF222E`） / 同色数字 | 即将耗尽，强视觉提醒 |
-| **同步中 / 无数据** | `muted` | 保留原生淡灰 `--ag-qb-muted` | 区分无数据与正常满额 |
-
----
-
-## 五、可选扩展：`antigravity-add-model` 中文汉化兼容补丁
-
-如果你同时使用 [vahapogut/antigravity-add-model](https://github.com/vahapogut/antigravity-add-model) 在 Antigravity 内接入自定义 OpenAI / Anthropic / Ollama 模型，开启中文汉化后会因标题被译为「模型与用量 / 模型配置」导致 `Custom Models / Add model` 挂载失败。
-
-仓库在 [`addons/antigravity-add-model-zh/`](./addons/antigravity-add-model-zh/) 提供仅 21 行的标准补丁与跨平台拉取构建脚本，零侵扰主主题的零 ASAR 架构：
-
-<img src="./assets/preview-add-model-zh-compat.png" alt="antigravity-add-model 中文汉化兼容补丁挂载效果对比" width="100%" />
-
-```bash
-# 1. 自动克隆上游 vahapogut/antigravity-add-model、打中文兼容补丁并构建 dist/
-node addons/antigravity-add-model-zh/apply-zh-patch.mjs
-
-# 2. 完全退出 Antigravity 桌面客户端后部署（会修改 app.asar，详见 addons 目录说明）
-node addons/antigravity-add-model-zh/apply-zh-patch.mjs --skip-build --deploy
-```
-
----
-
-## 六、内置原生插件与 Windows 内核优化
-
-### 1. 8 套官方主题 + Token 统计侧栏 + 对话书签（`plugins/`）
-- **8 套原生主题（`chuanban-antigravity-themes` `v6.3.4`）**：Morandi Mineral、Absolutely!、Silk Mist、Dunhuang Fresco、Meadow Inkstone（含专属壁纸）、Deep Mineral Slate、Warm Parchment Night、Forest Night，安装主包时自动同步至 `~/.gemini/config/plugins/`。
-- **Token 统计右侧栏（`chuanban-token-analytics` `v6.3.4`）**：零 CDP 原生 Sidecar 面板，实时统计会话 Token 消耗与模型配额。
-- **对话内消息书签（`plugins/agy-bookmarks` `v0.2.0`，MIT · [LNPANDY/agy-bookmarks](https://github.com/LNPANDY/agy-bookmarks)）**：支持收藏对话内任意关键回答、添加备注与色标、跨会话一键定位，按需一条命令安装：
-  ```bash
-  node plugins/agy-bookmarks/scripts/install.mjs
-  ```
-
-### 2. `core/daemon.mjs` Windows 本地预览优化 & `Ponytail / ADHD` 模式胶囊
-- **Windows 本地中文 HTML 预览与前台拉起**：替换上游 Windows 下会导致中文路径乱码和后台窗口不置顶的 `rundll32 url.dll,FileProtocolHandler`，在守护进程内置仅绑定 `127.0.0.1` 的随机 Token 静态预览服务（严格限制在目标文件目录内、禁止 `..` 越界），交由当前处于前台的 Antigravity 原生 `openExternal` 拉起默认浏览器，自动置顶前台并完整加载同目录相对静态资源。
-- **`Ponytail` / `ADHD` 实时模式胶囊**：常驻侧边栏左下角「系统设置」行右侧（侧栏过窄或首页自动隐藏）。守护进程复用 `withReadOnlyDb` 只读读取当前会话 `.db` 中的 `<user_rules>`、历史指令与 `~/.gemini/config/config.json` 插件状态，实时推送并显示 `Ponytail`（`·U` / `·L` 对应 `ultra` / `lite`）与 `ADHD` 绿/灰胶囊；点击循环向输入框填入 `/ponytail full → ultra → lite → stop` 或 `/i-have-adhd ↔ stop adhd mode`（输入框存在未发草稿时自动提示并拒绝覆盖）。
-- **完整校验**：已同步更新 `core/manifest.json`（`v6.3.4`）SHA-256 校验哈希并用 `.gitattributes` 锁定 LF 行尾，跨平台克隆后 `node install.mjs doctor` 校验全绿。
 
 ---
 
 ## 快速安装
 
-> **环境要求**：Node.js `>= 22.0.0`（完整 SQLite 实时指标需 `>= 22.13`），Google Antigravity `>= 2.34.0`（已实机验证至 `2.38.0`）。
+### 前置条件
 
-### 1. 全新安装主主题套件（零 `.asar` 修改）
+1. 安装官方原版 **Google Antigravity**（无需任何 `app.asar` 魔改）
+2. 安装 **Node.js `>= 20`**（内置 `node:sqlite` 的 `22.5+` / `24.x` 最佳）
+3. 按需先安装核心上游 **[WhiteBr1ck/agy-powertools](https://github.com/WhiteBr1ck/agy-powertools)**（以及可选的 `ponytail`、`i-have-adhd`、`agy-bookmarks`、`split-workbench`）
 
-```bash
-git clone https://github.com/Kiasma1/antigravity-ui-ux-theme.git
-cd antigravity-ui-ux-theme
-node install.mjs install
-node install.mjs verify
-```
-
-### 2. 已安装上游 `chuanban-antigravity-theme-patch` 的用户
-
-传入 `--sync-user` 会先自动备份你原有的 `user/` 到 `~/.gemini/antigravity/theme-patch/backups/`，再同步全套视觉、铃铛未读、支线联动与常亮限额增强：
+### 一键安装伴生插件 + 应用零主题预设
 
 ```bash
 git clone https://github.com/Kiasma1/antigravity-ui-ux-theme.git
 cd antigravity-ui-ux-theme
-node install.mjs install --sync-user
-node install.mjs verify
+
+# 先干跑预览将要执行的操作（不写磁盘）
+node install.mjs --dry-run
+
+# 正式安装（复制插件到 ~/.gemini/config/plugins/、在 config.json 启用、应用脱敏 Powertools 预设）
+node install.mjs
 ```
 
-### 3. 按需加装配套插件 / 可选扩展
+### 常用参数
+
+| 命令 | 作用 |
+| :--- | :--- |
+| `node install.mjs` | 安装/覆盖更新伴生插件、启用插件并应用 `presets/agy-powertools-settings.json` |
+| `node install.mjs --no-powertools-preset` | 仅安装伴生插件，保留你现有的 Agy Powertools 设置不变 |
+| `node install.mjs --sync-i18n` | 安装后顺带从 `Antigravity-Chinese-Localization` 拉取最新词库并重建 `community-zh-i18n.js` |
+| `node install.mjs --uninstall` | 卸载伴生插件并从 `~/.gemini/config/config.json` 移除启用项 |
+
+> 安装完成后重启一次 Antigravity 即可加载 Sidecar；后续直接修改 `lib/client-bundle.js` 会在 **2 秒内自动热重载** 到当前窗口，无需重启。
+
+### 单独更新社区汉化词库
 
 ```bash
-# 可选 A：安装对话消息书签插件（零 ASAR，原生 Sidecar 插件）
-node plugins/agy-bookmarks/scripts/install.mjs
-
-# 可选 B：构建并部署 Add Model 中文兼容补丁（会修补 app.asar，需先退出 Antigravity）
-node addons/antigravity-add-model-zh/apply-zh-patch.mjs
-```
-
-### 4. 日常维护与排障
-
-```bash
-# 环境体检（字体、CDP 端口、core SHA-256 与窗口实时状态）
-node install.mjs doctor
-
-# 安全模式（临时绕过 user/ 层快速定界）
-node install.mjs verify --safe-mode
-
-# 回滚至上一次自动快照 / 彻底卸载还原官方原貌（保留 user/ 配置）
-node install.mjs rollback
-node install.mjs uninstall
+node ~/.gemini/config/plugins/agy-powertools-mods-sidebar-companion/scripts/sync-community-i18n.mjs
 ```
 
 ---
 
-## 仓库目录架构
+## 隐私与安全声明
 
-```text
-antigravity-ui-ux-theme/
-├── install.mjs                        # 生命周期 CLI（v6.3.4：install / verify / doctor / rollback / uninstall）
-├── core/                              # 注入内核（v6.3.4 + Windows 前台本地预览修复 + 同步 manifest.json）
-├── user/                              # 无损改装层（独立围栏，2.5s 自动热重载）
-│   ├── config.json                    # 预设、汉化与模块开关
-│   ├── custom.css                     # 侧边栏增强 + 方案 A + 支线联动 + 常亮限额三档色 + 模式胶囊
-│   ├── custom.js                      # 铃铛未读置顶与一键已读 + native 桥接 + 支线三态订阅器 + 模式胶囊
-│   └── i18n.override.json             # 个人汉化词条覆盖入口
-├── plugins/                           # 官方原生插件包（零 ASAR）
-│   ├── chuanban-antigravity-themes/   # 8 套主题预设（v6.3.4）
-│   ├── chuanban-token-analytics/      # Token 统计右侧栏 Sidecar（v6.3.4）
-│   └── agy-bookmarks/                 # 对话消息书签插件（v0.2.0，LNPANDY/agy-bookmarks）
-├── addons/                            # 可选高级扩展（独立隔离）
-│   └── antigravity-add-model-zh/      # vahapogut/antigravity-add-model 中文汉化兼容 .patch 与构建脚本
-├── assets/                            # README 2x 高清预览图（共 6 张）
-├── SKILL.md                           # AI Agent 部署与二次改装契约
-├── CHANGELOG.md                       # 上游演进记录
-├── README.upstream.md                 # 上游原版完整文档
-└── LICENSE                            # MIT 开源协议
-```
+- `presets/agy-powertools-settings.json` 已彻底脱敏，不含任何个人 API Provider ID、代理地址、WebDAV 凭据、SSH 主机名或账号信息。
+- 本插件仅通过本地回环（`127.0.0.1`）连接 Antigravity 原生 CDP 端口，且只以只读方式读取本地会话 SQLite 状态与 Redux 缓存，不向任何第三方服务器上传数据。
+- 所有预览图均使用脱敏示例数据渲染，不包含真实会话记录。
 
-- **微调配色 / 动效**：所有方案 A 与限额常亮变量集中在 [`user/custom.css`](./user/custom.css) 的 `__AG_USER_STATUS_VISIBILITY__` 与 `__AG_USER_QUOTA_VIVID__` 围栏中，保存后守护进程 **2.5 秒内自动热重载**，无需重启 Antigravity。
-- **零冲突围栏**：个人扩展均位于独立围栏并声明 `data-ag-plugin-ui="1"` 与 `data-ag-no-i18n="1"`，不干扰上游汉化与主线程流式渲染。
+## License
 
----
-
-## 开源协议
-
-本仓库主体代码遵循 [MIT License](./LICENSE) 开源；[`addons/antigravity-add-model-zh/`](./addons/antigravity-add-model-zh/) 对应的上游项目 [vahapogut/antigravity-add-model](https://github.com/vahapogut/antigravity-add-model) 遵循 Apache-2.0 License，[`plugins/agy-bookmarks/`](./plugins/agy-bookmarks/) 遵循其目录内附带的 MIT License。
+[MIT](LICENSE)
