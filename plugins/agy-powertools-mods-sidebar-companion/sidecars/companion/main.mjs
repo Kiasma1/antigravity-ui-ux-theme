@@ -72,7 +72,7 @@ function isHubTarget(target) {
   if (DEVTOOLS_TITLE_RE.test(String(target.title || ''))) return false;
   try {
     const u = new URL(target.url);
-    return u.protocol === 'https:' && LOOPBACK_HOSTS.has(u.hostname);
+    return (u.protocol === 'https:' || u.protocol === 'http:') && LOOPBACK_HOSTS.has(u.hostname);
   } catch {
     return false;
   }

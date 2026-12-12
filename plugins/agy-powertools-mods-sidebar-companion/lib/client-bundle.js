@@ -4004,6 +4004,19 @@
   pointer-events: none;
 }
 
+.aq-pop-def-quota {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px solid var(--aq-bd);
+}
+
+.aq-pop-def-qlbl {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--aq-mut);
+  margin-bottom: 5px;
+}
+
 .aq-pop-foot {
   margin-top: 6px;
   padding: 7px 10px 4px;
@@ -4137,10 +4150,22 @@
     }
   }
 
+  function resolveModelLabelById(modelId, configs, zh = true) {
+    const id = Number(modelId);
+    if (!Number.isFinite(id) || id <= 0 || !Array.isArray(configs)) return '';
+    const hit = configs.find((c) => {
+      const ch = c?.modelOrAlias?.choice;
+      return ch?.case === 'model' && Number(ch.value) === id;
+    });
+    if (!hit?.label) return '';
+    return formatModelOptionLabel(hit.label, zh);
+  }
+
   function stripEffortSuffix(modelName) {
     return String(modelName || '')
+      .replace(/\s*[·•]\s*(?:极高|高|中|低|low|medium|high|xhigh|extra\s+high)\s*$/i, '')
       .replace(/\s*\((?:low|medium|high|xhigh|extra\s+high|thinking|minimal|none)\)\s*$/i, '')
-      .replace(/\s+(?:extra\s+high|xhigh|high|medium|low)\s*$/i, '')
+      .replace(/\s+(?:extra\s+high|xhigh|high|medium|low|极高|高|中|低)\s*$/i, '')
       .trim();
   }
 
@@ -4289,16 +4314,37 @@
   }
 
   function readCurrentModelName() {
+    const zh = isZhUi();
+    // 1. Primary source: Redux modelSelection (synchronous on modelPicked & route change)
+    try {
+      const st = getNativeBindings()?.store?.getState?.();
+      const configs = st?.userStatus?.cascadeModelConfigData?.clientModelConfigs;
+      if (Array.isArray(configs) && configs.length > 0) {
+        const cid = location.pathname.match(/\/c\/([a-f0-9-]{36})/i)?.[1] || '';
+        const activeId =
+          (cid && st?.modelSelection?.byConversation?.[cid]?.model) ||
+          st?.modelSelection?.default?.model ||
+          st?.userStatus?.cascadeModelConfigData?.defaultOverrideModelConfig?.modelOrAlias?.choice?.value ||
+          0;
+        const reduxLabel = resolveModelLabelById(activeId, configs, zh);
+        if (reduxLabel) return reduxLabel;
+      }
+    } catch {}
+    // 2. Fallback: visible main-pane composer model trigger
+    try {
+      const btns = document.querySelectorAll(
+        '[data-testid="model-selector-trigger"], [data-testid="model-selector-button"], [data-testid*="model-select"], button[aria-label*="Model"], button[aria-label*="模型"]'
+      );
+      for (const btn of btns) {
+        if (btn.closest && btn.closest('[data-testid="side-question-tab-content"]')) continue;
+        const txt = (btn.textContent || '').trim();
+        if (txt && txt.length <= 64) return txt;
+      }
+    } catch {}
+    // 3. Last fallback: Powertools native adapter
     try {
       const capModel = window.__agyNativeAdapter?.capabilities?.()?.model;
       if (typeof capModel === 'string' && capModel.trim()) return capModel.trim();
-    } catch {}
-    try {
-      const btn = document.querySelector(
-        '[data-testid="model-selector-button"], [data-testid*="model-select"], button[aria-label*="Model"], button[aria-label*="模型"]'
-      );
-      const txt = (btn?.textContent || '').trim();
-      if (txt && txt.length <= 64) return txt;
     } catch {}
     return '';
   }
@@ -4395,7 +4441,7 @@
       parts.push(zh ? `5h限额 ${norm.fiveH.resetText}后重置` : `5h ${norm.fiveH.resetText}`);
     }
     if (parts.length === 0) {
-      return [zh ? '悬停看全池 · 点击刷新额度' : 'Hover all pools · Click to refresh'];
+      return [zh ? '悬停查看默认模型 · 点击刷新额度' : 'Hover for default model · Click to refresh'];
     }
     return parts;
   }
@@ -4496,7 +4542,9 @@
               defaultSavedVisible = false;
               if (popoverOpen && !isDefaultSelectActive()) renderPopoverContent();
             }, 1800);
+            renderCard();
             renderPopoverContent(true);
+            void triggerRefresh(false);
           }
         }
       });
@@ -4575,6 +4623,21 @@
       !hasSelected && defaultId > 0
         ? `<option value="${defaultId}" selected>${zh ? `模型 #${defaultId}` : `Model #${defaultId}`}</option>`
         : '';
+    const defaultModelLabel = resolveModelLabelById(defaultId, configs, zh);
+    const defaultGroup = defaultModelLabel ? matchGroupForModel(groupsData, defaultModelLabel) : null;
+    const defaultPoolQuotaHtml =
+      defaultGroup && (!activeGroup || defaultGroup.displayName !== activeGroup.displayName)
+        ? (() => {
+            const dNorm = normalizeGroupBuckets(defaultGroup, nowMs, zh);
+            return `
+              <div class="aq-pop-def-quota">
+                <div class="aq-pop-def-qlbl">${esc(dNorm.shortName)} ${zh ? '额度池' : 'Quota'}</div>
+                ${renderBarRow(zh ? '周限额' : 'Weekly', dNorm.weekly)}
+                ${renderBarRow(zh ? '5h限额' : '5h', dNorm.fiveH)}
+              </div>
+            `;
+          })()
+        : '';
     const defaultHtml = `
       <div class="aq-pop-group aq-pop-default">
         <div class="aq-pop-ghdr">
@@ -4591,6 +4654,7 @@
           </select>
           <span class="aq-pop-select-ic" aria-hidden="true">${CHEVRON_SVG}</span>
         </div>
+        ${defaultPoolQuotaHtml}
       </div>
     `;
 
@@ -4749,11 +4813,13 @@
       if (curModel && curModel !== lastModelName) {
         lastModelName = curModel;
         renderCard();
+        if (popoverOpen && !isDefaultSelectActive()) renderPopoverContent();
         void triggerRefresh(false);
       }
       const nextDefId = Number(st?.modelSelection?.default?.model || 0);
       if (nextDefId && nextDefId !== lastDefaultModelId) {
         lastDefaultModelId = nextDefId;
+        renderCard();
         if (popoverOpen && !isDefaultSelectActive()) renderPopoverContent();
       }
       const cid = location.pathname.match(/\/c\/([a-f0-9-]{36})/i)?.[1] || '';
