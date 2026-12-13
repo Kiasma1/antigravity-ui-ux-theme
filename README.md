@@ -1,6 +1,6 @@
-# Antigravity Zero-Theme UX Companion (`v7.0.0`)
+# Antigravity Zero-Theme UX Companion (`v7.1.0`)
 
-> **100% 保留 Antigravity 原生外观与 `app.asar`** · 基于 **[WhiteBr1ck/agy-powertools](https://github.com/WhiteBr1ck/agy-powertools)** + 自研原生 Sidecar 伴生插件 **`agy-powertools-mods-sidebar-companion` (`v1.4.0`)** + 社区完整运行时汉化。
+> **100% 保留 Antigravity 原生外观** · 基于 **[WhiteBr1ck/agy-powertools](https://github.com/WhiteBr1ck/agy-powertools)** + 自研原生 Sidecar 伴生插件 **`agy-powertools-mods-sidebar-companion` (`v1.4.0`)** + 社区完整运行时汉化 + 默认联动安装 **[vahapogut/antigravity-add-model](https://github.com/vahapogut/antigravity-add-model)**（自动附带中文设置页兼容补丁；如需零改 `app.asar` 传 `--no-add-model`）。
 
 ![配额双环卡片、新会话默认模型选择器与模式胶囊预览](assets/preview-v7-hero-quota-default.png)
 
@@ -19,6 +19,7 @@
 | **侧栏铃铛「未读收件箱」** | 侧栏标题一键切换收件箱视图：`进行中 → 全库未读置顶（手动标未读优先）→ 近 15 条已读`，悬停一键 `✓` 标为已读，清爽无角标计数器 | 基于 `wysxxx/antigravity-sidebar-enhance` 改造 |
 | **支线提问三处零轮询联动** | 右侧支线标签页、右上角侧栏开关徽点、左侧父对话行「支线」胶囊三处实时同步 `进行中 / 待处理 / 未读` 状态 | 事件驱动订阅 `TrajectoriesContext` + `sidePanelV2` |
 | **自动起中文标题（Stop Hook）** | 每轮对话结束 `<50ms` 非阻塞触发后台读取完整多轮上下文，优先用 `DEEPSEEK_API_KEY`（无密钥降级 `deep_translator`）生成 8–22 字简体中文标题，原子写入 `annotations/*.pbtxt` 并支持启动前三库无损同步与回滚 | `addons/auto-zh-title/title_zh_tool.py` + `hooks.json` |
+| **自定义模型桌面补丁联动** | `node install.mjs` 默认拉取/更新上游 `vahapogut/antigravity-add-model`，自动打上中文「设置 → 模型配额与用量」兼容补丁后编译并预检；退出客户端时自动部署，运行中则安全停在构建完成并生成一键落盘命令（传 `--no-add-model` 可跳过） | `addons/add-model/patch-zh-ui.mjs` + 上游 `scripts/deploy.mjs` |
 | **全局规则模板（GEMINI & AGENTS）** | 收录脱敏版全局 `GEMINI.md`（CodeGraph / codebase-memory-mcp 检索优先级、全中文标题与输出、Windows 隔离桌面防误启 GUI 红线、12 条协作规范）与全局 `AGENTS.md`（工程极简原则、ADHD 行动导向输出、`ponytail` 默认启用） | `rules/GEMINI.md` + `rules/AGENTS.md` |
 
 ---
@@ -50,6 +51,7 @@
 | 项目 | 上游 GitHub 链接 | 角色 / 说明 |
 | :--- | :--- | :--- |
 | **Agy Powertools** | https://github.com/WhiteBr1ck/agy-powertools | 核心增强底座（推荐配合本仓 `presets/agy-powertools-settings.json` 零主题预设：`customCssEnabled: false`、`localizeHostUi: false`） |
+| **Antigravity Add Model** | https://github.com/vahapogut/antigravity-add-model | 自定义第三方模型 / 本地网关桌面补丁（`install.mjs` 默认联动拉取、打中文设置页兼容补丁并部署；上游原仓不搬运源码） |
 | **Antigravity 中文汉化** | https://github.com/antigravity-cn-community/Antigravity-Chinese-Localization | 运行时社区完整汉化词典上游（当前内置 `v2.39.0 @ 57753a1`，共 `6,424` 词条 + `118` 核心词） |
 | **Antigravity Sidebar Enhance** | https://github.com/wysxxx/antigravity-sidebar-enhance | 侧栏铃铛视图与折叠项目文件夹状态角标上游基础（MIT） |
 | **Ponytail** | https://github.com/DietrichGebert/ponytail | 极简高级工程师规则插件（与左下角 `Ponytail·U/L` 胶囊实时 SQLite 联动） |
@@ -68,6 +70,9 @@ antigravity-ui-ux-theme/
 ├── presets/
 │   └── agy-powertools-settings.json                   # 脱敏 Agy Powertools 零主题推荐预设
 ├── addons/
+│   ├── add-model/                                     # vahapogut/antigravity-add-model 中文设置页兼容补丁与单测
+│   │   ├── patch-zh-ui.mjs                            # 仅修补中文「设置」弹窗与「模型配额与用量」标题选择器（幂等+漂移即报错）
+│   │   └── patch-zh-ui.test.mjs                       # node:test 单元测试
 │   └── auto-zh-title/                                 # 自动起中文标题 Stop Hook 工具（Python 跨平台脱敏版）
 │       ├── title_zh_tool.py                           # 全对话上下文中文标题生成 + 三处存储无损 Protobuf 同步 + 备份回滚
 │       ├── hooks.template.json                        # ~/.gemini/config/hooks.json 配置模板
@@ -96,11 +101,12 @@ antigravity-ui-ux-theme/
 
 ### 前置条件
 
-1. 安装官方原版 **Google Antigravity**（无需任何 `app.asar` 魔改）
-2. 安装 **Node.js `>= 20`**（内置 `node:sqlite` 的 `22.5+` / `24.x` 最佳）
-3. 按需先安装核心上游 **[WhiteBr1ck/agy-powertools](https://github.com/WhiteBr1ck/agy-powertools)**（以及可选的 `ponytail`、`i-have-adhd`、`agy-bookmarks`、`split-workbench`）
+1. 安装官方原版 **Google Antigravity**（若需连装 `antigravity-add-model` 桌面补丁，运行安装前建议先完全退出 Antigravity）
+2. 安装 **Node.js `>= 22.12`**（`antigravity-add-model` 上游最低要求；如使用 `--no-add-model` 仅装伴生插件则 `>= 20` 即可）
+3. 安装 **Git**（用于默认拉取/更新上游 `vahapogut/antigravity-add-model`）
+4. 按需先安装核心上游 **[WhiteBr1ck/agy-powertools](https://github.com/WhiteBr1ck/agy-powertools)**（以及可选的 `ponytail`、`i-have-adhd`、`agy-bookmarks`、`split-workbench`）
 
-### 一键安装伴生插件 + 应用零主题预设
+### 一键安装伴生插件 + 应用零主题预设 + 联动安装自定义模型补丁
 
 ```bash
 git clone https://github.com/Kiasma1/antigravity-ui-ux-theme.git
@@ -109,7 +115,7 @@ cd antigravity-ui-ux-theme
 # 先干跑预览将要执行的操作（不写磁盘）
 node install.mjs --dry-run
 
-# 正式安装（复制插件到 ~/.gemini/config/plugins/、在 config.json 启用、应用脱敏 Powertools 预设）
+# 正式安装（安装/启用伴生插件 + 应用 Powertools 预设 + 联动拉取/修补/部署 antigravity-add-model）
 node install.mjs
 ```
 
@@ -117,15 +123,16 @@ node install.mjs
 
 | 命令 | 作用 |
 | :--- | :--- |
-| `node install.mjs` | 安装/覆盖更新伴生插件、启用插件并应用 `presets/agy-powertools-settings.json` |
+| `node install.mjs` | 安装/更新伴生插件、应用零主题 Powertools 预设，并联动安装 `antigravity-add-model`（含中文设置页兼容补丁） |
+| `node install.mjs --no-add-model` | 跳过 `antigravity-add-model`，保持 100% 零改 `app.asar` |
 | `node install.mjs --with-auto-zh-title` | 额外安装 `title_zh_tool.py` 并自动在 `~/.gemini/config/hooks.json` 注册 `auto-zh-title` Stop 钩子 |
 | `node install.mjs --with-global-rules` | 额外安装脱敏版 `rules/GEMINI.md`（至 `~/.gemini/GEMINI.md`）与 `rules/AGENTS.md`（至 `~/AGENTS.md`，原有文件自动备份 `.bak`） |
-| `node install.mjs --all` | 一次安装伴生插件 + 零主题预设 + 自动中文标题钩子 + 全局规则模板 |
-| `node install.mjs --no-powertools-preset` | 仅安装伴生插件，保留你现有的 Agy Powertools 设置不变 |
+| `node install.mjs --all` | 一次安装伴生插件 + 零主题预设 + `antigravity-add-model` + 自动中文标题钩子 + 全局规则模板 |
+| `node install.mjs --no-powertools-preset` | 保留你现有的 Agy Powertools 设置不变 |
 | `node install.mjs --sync-i18n` | 安装后顺带从 `Antigravity-Chinese-Localization` 拉取最新词库并重建 `community-zh-i18n.js` |
-| `node install.mjs --uninstall` | 卸载伴生插件并从 `~/.gemini/config/config.json` 移除启用项（加 `--with-auto-zh-title` 可一并移除钩子） |
+| `node install.mjs --uninstall` | 卸载伴生插件并还原/移除 `antigravity-add-model`（加 `--no-add-model` 可仅卸伴生插件；加 `--with-auto-zh-title` 可一并移除钩子） |
 
-> 安装完成后重启一次 Antigravity 即可加载 Sidecar；后续直接修改 `lib/client-bundle.js` 会在 **2 秒内自动热重载** 到当前窗口，无需重启。
+> 若执行 `node install.mjs` 时 Antigravity 仍在运行，脚本不会强杀宿主进程：会先完成伴生插件安装、`antigravity-add-model` 克隆、中文补丁与编译预检，并输出退出 Antigravity 后执行的落盘命令（Windows 下同时生成可双击的 `apply-add-model.cmd`）。安装完成后手动重启 Antigravity 即可生效；后续修改 `lib/client-bundle.js` 仍会在 **2 秒内热重载**。
 
 ### 单独更新社区汉化词库
 
@@ -140,6 +147,7 @@ node ~/.gemini/config/plugins/agy-powertools-mods-sidebar-companion/scripts/sync
 - `presets/agy-powertools-settings.json`、`addons/auto-zh-title/title_zh_tool.py` 与 `rules/GEMINI.md` / `rules/AGENTS.md` 均已彻底脱敏，不含任何个人 API Key、Provider ID、本机用户名路径、个人业务工作区指针、代理地址、WebDAV 凭据或账号信息。
 - `auto-zh-title` 仅从用户环境变量读取 `DEEPSEEK_API_KEY`（未配置时自动降级 `deep_translator`），不硬编码密钥。
 - 本插件仅通过本地回环（`127.0.0.1`）连接 Antigravity 原生 CDP 端口，且只以只读方式读取本地会话 SQLite 状态与 Redux 缓存，不向任何第三方服务器上传数据。
+- `antigravity-add-model` 源码在安装时直接从上游官方仓库拉取至 `~/.gemini/antigravity/addons/antigravity-add-model`，本仓仅对其 `src/customPreload.ts` 增补 2 处中文设置页选择器（不搬运上游二进制或代码），卸载时可通过 `--restore` 无损还原 `app.asar`。
 - 所有预览图均使用脱敏示例数据渲染，不包含真实会话记录。
 
 ## License

@@ -4,6 +4,19 @@
 
 ---
 
+## [v7.1.0] - 2026-12-13
+
+### Added
+- **默认联动安装 `vahapogut/antigravity-add-model`（`install.mjs` + `addons/add-model/patch-zh-ui.mjs`）**：
+  - `node install.mjs` 默认拉取/更新上游 `vahapogut/antigravity-add-model` 至 `~/.gemini/antigravity/addons/antigravity-add-model`，自动应用中文设置页 2 处兼容补丁（`[role="dialog"][aria-label="设置"]` / `設定` 与 `模型配额与用量|模型与用量|模型设置`）、编译并执行 `--check` 预检；支持 `--no-add-model` 跳过及 `--uninstall` 自动 `--restore` 还原 `app.asar`。
+  - 检测 Antigravity 运行状态：客户端已关闭时直接完成部署；运行中绝不强杀宿主进程，先完成构建预检并输出落盘命令（Windows 下同时生成可双击的 `apply-add-model.cmd` / `restore-add-model.cmd`）。
+  - 附带 `addons/add-model/patch-zh-ui.test.mjs` 单元测试，覆盖首次修补、幂等重跑与上游选择器漂移报错保护。
+
+### Fixed (since `v7.0.1`)
+- **Sidecar 回环协议与切模型配额即时同步（`ce99621`）**：放行新版 Antigravity `http://127.0.0.1` 回环主窗口目标；切换模型时直读 Redux `modelSelection` 实现 0ms 刷新配额卡片，并支持跨池默认模型余量即时预览。
+
+---
+
 ## [v7.0.1] - 2026-12-09
 
 ### Added

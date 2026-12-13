@@ -1,26 +1,26 @@
 #!/usr/bin/env node
 /**
- * antigravity-ui-ux-theme (v7.0.1) · Zero-Theme Sidecar Companion Installer
+ * antigravity-ui-ux-theme (v7.1.0) · Zero-Theme Sidecar Companion + Add-Model Installer
  * Installs agy-powertools-mods-sidebar-companion into ~/.gemini/config/plugins/,
- * enables it in ~/.gemini/config/config.json, and optionally applies:
- *   - Sanitized Agy Powertools zero-theme preset (default ON; disable via --no-powertools-preset)
- *   - Auto Chinese title Stop Hook + title_zh_tool.py (--with-auto-zh-title)
- *   - Global GEMINI.md & AGENTS.md rules (--with-global-rules)
+ * enables it in ~/.gemini/config/config.json, and by default also installs/updates
+ * vahapogut/antigravity-add-model with Chinese Settings UI compatibility.
  *
  * Flags:
  *   --dry-run                Preview planned actions without writing files
  *   --no-powertools-preset   Skip updating Agy Powertools settings
+ *   --no-add-model           Skip installing/updating vahapogut/antigravity-add-model
  *   --with-auto-zh-title     Install title_zh_tool.py & enable auto-zh-title Stop hook in hooks.json
  *   --with-global-rules      Install rules/GEMINI.md & rules/AGENTS.md (backs up existing files to .bak)
  *   --all                    Enable both --with-auto-zh-title and --with-global-rules
  *   --sync-i18n              Refresh community-zh-i18n.js from upstream GitHub after install
- *   --uninstall              Disable and remove agy-powertools-mods-sidebar-companion
+ *   --uninstall              Disable/remove sidebar companion & restore/remove add-model (use --no-add-model to keep add-model)
  */
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { patchCustomPreloadFile } from './addons/add-model/patch-zh-ui.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -43,11 +43,14 @@ const DST_TITLE_PY = path.join(GEMINI_ROOT, 'antigravity', 'scripts', 'title_zh_
 const DST_GEMINI_MD = path.join(GEMINI_ROOT, 'GEMINI.md');
 const DST_AGENTS_MD = path.join(HOME_DIR, 'AGENTS.md');
 const POWERTOOLS_SETTINGS_MOD = path.join(PLUGINS_ROOT, 'agy-powertools', 'lib', 'settings.mjs');
+const ADD_MODEL_REPO = 'https://github.com/vahapogut/antigravity-add-model.git';
+const ADD_MODEL_DIR = path.join(GEMINI_ROOT, 'antigravity', 'addons', 'antigravity-add-model');
 
 const args = new Set(process.argv.slice(2));
 const dryRun = args.has('--dry-run');
 const uninstall = args.has('--uninstall');
 const applyPreset = !args.has('--no-powertools-preset');
+const withAddModel = !args.has('--no-add-model');
 const withAutoZhTitle = args.has('--with-auto-zh-title') || args.has('--all');
 const withGlobalRules = args.has('--with-global-rules') || args.has('--all');
 const syncI18n = args.has('--sync-i18n');
@@ -167,6 +170,168 @@ async function applyPowertoolsPreset() {
   log('ok', 'Applied zero-theme Agy Powertools preset (customCssEnabled=false, localizeHostUi=false, language=zh-CN)');
 }
 
+function assertAddModelNodeVersion() {
+  const [major, minor] = process.versions.node.split('.').map(Number);
+  if (major < 22 || (major === 22 && minor < 12)) {
+    throw new Error(
+      `antigravity-add-model requires Node.js >= 22.12.0 (current: ${process.versions.node}). Upgrade Node or re-run with --no-add-model.`,
+    );
+  }
+}
+
+function runNpm(npmArgs, cwd) {
+  if (process.platform === 'win32') {
+    execFileSync('cmd.exe', ['/d', '/s', '/c', 'npm', ...npmArgs], { cwd, stdio: 'inherit' });
+  } else {
+    execFileSync('npm', npmArgs, { cwd, stdio: 'inherit' });
+  }
+}
+
+function isAntigravityRunning() {
+  try {
+    if (process.platform === 'win32') {
+      const out = execFileSync('tasklist', ['/FI', 'IMAGENAME eq Antigravity.exe', '/NH'], {
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'ignore'],
+      });
+      return /antigravity\.exe/i.test(out);
+    }
+    execFileSync('pgrep', ['-f', 'Antigravity\\.app/Contents/MacOS/Antigravity|antigravity/resources/app\\.asar'], {
+      stdio: 'ignore',
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function needsNpmInstall(repoDir) {
+  const lockfile = path.join(repoDir, 'package-lock.json');
+  const installedLock = path.join(repoDir, 'node_modules', '.package-lock.json');
+  if (!fs.existsSync(path.join(repoDir, 'node_modules'))) return true;
+  if (!fs.existsSync(lockfile) || !fs.existsSync(installedLock)) return true;
+  return fs.statSync(lockfile).mtimeMs > fs.statSync(installedLock).mtimeMs;
+}
+
+function writeWindowsDeployHelper(repoDir, { restore = false } = {}) {
+  if (process.platform !== 'win32') return null;
+  const name = restore ? 'restore-add-model.cmd' : 'apply-add-model.cmd';
+  const helperPath = path.join(repoDir, name);
+  const flag = restore ? ' --restore' : '';
+  const nodeDir = path.dirname(process.execPath);
+  const content = [
+    '@echo off',
+    'setlocal',
+    `set "PATH=${nodeDir};%PATH%"`,
+    `cd /d "${repoDir}"`,
+    `node scripts\\deploy.mjs${flag}`,
+    'echo.',
+    'if "%ERRORLEVEL%"=="0" (',
+    restore
+      ? '  echo Restored original Antigravity app.asar. You can now reopen Antigravity.'
+      : '  echo Patch installed. You can now reopen Antigravity manually.',
+    ') else (',
+    '  echo Command failed. Make sure Antigravity is completely closed and retry.',
+    ')',
+    'pause',
+    '',
+  ].join('\r\n');
+  fs.writeFileSync(helperPath, content, 'utf8');
+  return helperPath;
+}
+
+function installAddModel() {
+  if (dryRun) {
+    const exists = fs.existsSync(path.join(ADD_MODEL_DIR, '.git'));
+    log('dry-run', exists ? `Would update ${ADD_MODEL_DIR} from ${ADD_MODEL_REPO}` : `Would clone ${ADD_MODEL_REPO} -> ${ADD_MODEL_DIR}`);
+    log('dry-run', `Would apply Chinese Settings UI compatibility patch to ${path.join(ADD_MODEL_DIR, 'src', 'customPreload.ts')}`);
+    log('dry-run', 'Would install dependencies (if needed), run npm run build, and run scripts/deploy.mjs --check');
+    log('dry-run', isAntigravityRunning()
+      ? 'Antigravity is running: would print deploy command instead of modifying app.asar'
+      : 'Would run node scripts/deploy.mjs to patch app.asar');
+    return { pendingManualDeploy: false };
+  }
+
+  assertAddModelNodeVersion();
+  const gitDir = path.join(ADD_MODEL_DIR, '.git');
+  if (fs.existsSync(gitDir)) {
+    try {
+      execFileSync('git', ['-C', ADD_MODEL_DIR, 'fetch', '--depth', '1', 'origin'], { stdio: 'inherit' });
+      execFileSync('git', ['-C', ADD_MODEL_DIR, 'reset', '--hard', 'FETCH_HEAD'], { stdio: 'inherit' });
+      log('ok', `Updated antigravity-add-model -> ${ADD_MODEL_DIR}`);
+    } catch {
+      log('warn', `Failed to fetch upstream updates for ${ADD_MODEL_DIR}; continuing with local checkout.`);
+    }
+  } else {
+    fs.mkdirSync(path.dirname(ADD_MODEL_DIR), { recursive: true });
+    try {
+      execFileSync('git', ['clone', '--depth', '1', ADD_MODEL_REPO, ADD_MODEL_DIR], { stdio: 'inherit' });
+      log('ok', `Cloned antigravity-add-model -> ${ADD_MODEL_DIR}`);
+    } catch (err) {
+      throw new Error(
+        `Failed to clone ${ADD_MODEL_REPO}. Clone it manually into ${ADD_MODEL_DIR} and re-run, or pass --no-add-model. (${err?.message || err})`,
+      );
+    }
+  }
+
+  const preloadPath = path.join(ADD_MODEL_DIR, 'src', 'customPreload.ts');
+  const patchRes = patchCustomPreloadFile(preloadPath);
+  log('ok', patchRes.changed ? 'Applied Chinese Settings UI patch to src/customPreload.ts' : 'Chinese Settings UI patch already present');
+
+  if (needsNpmInstall(ADD_MODEL_DIR)) {
+    const hasLock = fs.existsSync(path.join(ADD_MODEL_DIR, 'package-lock.json'));
+    runNpm([hasLock ? 'ci' : 'install', '--ignore-scripts'], ADD_MODEL_DIR);
+  }
+  runNpm(['run', 'build'], ADD_MODEL_DIR);
+
+  const deployScript = path.join(ADD_MODEL_DIR, 'scripts', 'deploy.mjs');
+  execFileSync(process.execPath, [deployScript, '--check'], { cwd: ADD_MODEL_DIR, stdio: 'inherit' });
+
+  if (isAntigravityRunning()) {
+    const helperPath = writeWindowsDeployHelper(ADD_MODEL_DIR, { restore: false });
+    log('action-required', 'Antigravity is currently running; antigravity-add-model is patched & built, but app.asar was not modified yet.');
+    log('action-required', `Close Antigravity completely, then run: node "${deployScript}"`);
+    if (helperPath) {
+      log('action-required', `Or double-click on Windows: ${helperPath}`);
+    }
+    return { pendingManualDeploy: true };
+  }
+
+  execFileSync(process.execPath, [deployScript], { cwd: ADD_MODEL_DIR, stdio: 'inherit' });
+  log('ok', 'Deployed antigravity-add-model desktop patch (with Chinese Settings UI support)');
+  return { pendingManualDeploy: false };
+}
+
+function uninstallAddModel() {
+  if (!fs.existsSync(ADD_MODEL_DIR)) {
+    log('skip', `${ADD_MODEL_DIR} already absent`);
+    return;
+  }
+  const deployScript = path.join(ADD_MODEL_DIR, 'scripts', 'deploy.mjs');
+  if (dryRun) {
+    log('dry-run', `Would restore app.asar via ${deployScript} --restore and remove ${ADD_MODEL_DIR}`);
+    return;
+  }
+  if (fs.existsSync(deployScript)) {
+    if (isAntigravityRunning()) {
+      const helperPath = writeWindowsDeployHelper(ADD_MODEL_DIR, { restore: true });
+      log('action-required', 'Antigravity is running; close it completely, then restore app.asar before deleting add-model:');
+      log('action-required', `node "${deployScript}" --restore`);
+      if (helperPath) {
+        log('action-required', `Or double-click on Windows: ${helperPath}`);
+      }
+      return;
+    }
+    try {
+      execFileSync(process.execPath, [deployScript, '--restore'], { cwd: ADD_MODEL_DIR, stdio: 'inherit' });
+    } catch {
+      log('warn', 'antigravity-add-model --restore exited non-zero (app.asar may already be unpatched); continuing cleanup.');
+    }
+  }
+  fs.rmSync(ADD_MODEL_DIR, { recursive: true, force: true });
+  log('ok', `Removed ${ADD_MODEL_DIR}`);
+}
+
 async function main() {
   if (uninstall) {
     updatePluginConfig(false);
@@ -190,6 +355,9 @@ async function main() {
           log('ok', `Removed auto-zh-title from ${HOOKS_JSON}`);
         }
       }
+    }
+    if (withAddModel) {
+      uninstallAddModel();
     }
     log('done', 'Uninstall complete. Restart Antigravity to unload the sidecar.');
     return;
@@ -230,7 +398,19 @@ async function main() {
     }
   }
 
-  log('done', dryRun ? 'Dry-run passed.' : 'Install complete! Restart Antigravity (or wait ~2s if sidecar is already running).');
+  let addModelStatus = { pendingManualDeploy: false };
+  if (withAddModel) {
+    addModelStatus = installAddModel();
+  }
+
+  log(
+    'done',
+    dryRun
+      ? 'Dry-run passed.'
+      : addModelStatus.pendingManualDeploy
+        ? 'Sidecar installed and add-model built. Close Antigravity completely and run the deploy command above to finish patching app.asar.'
+        : 'Install complete! Restart Antigravity (or wait ~2s if sidecar is already running).',
+  );
 }
 
 main().catch((err) => {
